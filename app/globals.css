@@ -2,25 +2,111 @@
 
 :root {
   --background: #ffffff;
-  --foreground: #171717;
+  --foreground: #1a1a1a;
+  --body-text: #374151;
+  --muted-text: #6b7280;
+  --brand-yellow: #ffc83d;
+  --brand-yellow-hover: #f5b800;
+  --card-gold-border: #e6c79c;
+  --price-green: #168a4a;
+  --cream-highlight: #fff8e1;
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-site), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+html {
+  scroll-behavior: smooth;
+  background-color: #ffffff;
+  color: #1a1a1a;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
   }
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: #ffffff;
+  color: #374151;
+  font-family: var(--font-site), system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  overflow-x: hidden;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* Global accessible focus ring */
+:focus-visible {
+  outline: 2px solid #1a1a1a;
+  outline-offset: 2px;
+}
+
+/* Reusable button utilities matching design rules */
+.btn-primary-yellow {
+  background-color: #ffc83d;
+  color: #1a1a1a;
+  border-radius: 9999px;
+  font-weight: 600;
+  min-height: 44px;
+  transition: background-color 150ms ease, transform 120ms ease, box-shadow 150ms ease;
+}
+
+.btn-primary-yellow:hover:not(:disabled) {
+  background-color: #f5b800;
+}
+
+.btn-primary-yellow:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.btn-primary-yellow:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.btn-secondary-outline {
+  background-color: #ffffff;
+  color: #1a1a1a;
+  border: 1px solid #d1d5db;
+  border-radius: 9999px;
+  font-weight: 500;
+  min-height: 44px;
+  transition: background-color 150ms ease, border-color 150ms ease, transform 120ms ease;
+}
+
+.btn-secondary-outline:hover:not(:disabled) {
+  background-color: #f9fafb;
+  border-color: #9ca3af;
+}
+
+.btn-secondary-outline:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.btn-secondary-outline:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Hide scrollbars cleanly for horizontal deal/photo carousels while keeping touch swipe */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media print {
+  header,
+  footer,
+  .no-print {
+    display: none !important;
+  }
+  main {
+    padding-top: 0 !important;
+  }
 }

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 44" fill="none">
+  <rect y="2" width="40" height="40" rx="10" stroke="#FFFFFF" stroke-width="2" />
+  <circle cx="28.5" cy="14" r="3.8" fill="#FFFFFF" />
+  <path d="M6.5 31.5L15 19.5L20.5 26.5L25.5 21L33.5 31.5H6.5Z" fill="#FFFFFF" fill-opacity="0.24" />
+  <path d="M13 26.2L20 20.2L27 26.2" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M15.8 31.5V25.8H24.2V31.5" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />
+  <text x="50" y="22.5" fill="#FFFFFF" font-family="Figtree, system-ui, -apple-system, sans-serif" font-size="18.5" font-weight="700" letter-spacing="-0.3">HighLand</text>
+  <text x="50.5" y="34.5" fill="#FFFFFF" fill-opacity="0.82" font-family="Figtree, system-ui, -apple-system, sans-serif" font-size="8.5" font-weight="600" letter-spacing="2.3">BY TRIVORA</text>
+</svg>
