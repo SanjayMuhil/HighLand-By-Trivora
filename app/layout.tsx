@@ -50,7 +50,7 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({ children }: LayoutProps<'/'>) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   const lodgingSchema = {
     '@context': 'https://schema.org',
     '@type': 'LodgingBusiness',
