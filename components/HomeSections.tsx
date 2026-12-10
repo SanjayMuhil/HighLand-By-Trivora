@@ -18,11 +18,11 @@ import { SITE_CONFIG } from '@/src/config';
 import { api, subscribeDemoStoreChange } from '@/src/lib/api';
 import { ComputedWeekendOffer, getComputedWeekendDeals } from '@/src/data/deals';
 import { SampleHost } from '@/src/data/hosts';
-import { SECTION_5_IMAGES } from '@/src/data/images';
 import { TopRoomCardItem } from '@/src/data/rooms';
 import { formatInr, formatMemberSinceDate } from '@/src/utils/dateAndPrice';
 import { RoomCard } from './RoomCard';
 import { SafeImage } from './SafeImage';
+import { GallerySection } from './GallerySection';
 
 const sectionReveal = {
   initial: { opacity: 0, y: 20 },
@@ -177,7 +177,47 @@ export function HomeSections({
   deals?: ComputedWeekendOffer[];
 }) {
   const dealsScrollRef = useRef<HTMLDivElement>(null);
+  const roomSliderRef = useRef<HTMLDivElement>(null);
+  const [roomIndex, setRoomIndex] = useState(0);
   const [deals, setDeals] = useState<ComputedWeekendOffer[]>(initialDeals ?? []);
+
+  useEffect(() => {
+    const slider = roomSliderRef.current;
+    if (!slider) return;
+    const update = () => {
+      const cards = Array.from(slider.children) as HTMLElement[];
+      const nearest = cards.reduce((best, card, i) => {
+        const distance = Math.abs(card.offsetLeft - slider.scrollLeft);
+        return distance < best.distance ? { index: i, distance } : best;
+      }, { index: 0, distance: Number.POSITIVE_INFINITY });
+      setRoomIndex(nearest.index);
+    };
+    slider.addEventListener('scroll', update, { passive: true });
+    return () => slider.removeEventListener('scroll', update);
+  }, []);
+
+  useEffect(() => {
+    const reset = () => roomSliderRef.current?.scrollTo({ left: 0, behavior: 'instant' });
+    window.addEventListener('resize', reset);
+    return () => window.removeEventListener('resize', reset);
+  }, []);
+
+  const scrollRooms = (direction: -1 | 1) => {
+    const slider = roomSliderRef.current;
+    if (!slider) return;
+    const card = slider.children[roomIndex + direction] as HTMLElement | undefined;
+    if (!card) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    slider.scrollTo({ left: card.offsetLeft, behavior: reduce ? 'instant' : 'smooth' });
+  };
+
+  const jumpToRoom = (index: number) => {
+    const slider = roomSliderRef.current;
+    const card = slider?.children[index] as HTMLElement | undefined;
+    if (!slider || !card) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    slider.scrollTo({ left: card.offsetLeft, behavior: reduce ? 'instant' : 'smooth' });
+  };
 
   useEffect(() => {
     let active = true;
@@ -221,10 +261,58 @@ export function HomeSections({
             <p className="mt-2 text-base text-[#6B7280]">Check our popular properties.</p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="hidden md:grid grid-cols-2 lg:grid-cols-3 gap-6">
             {topRooms.map((room) => (
               <RoomCard key={room.slug} room={room} />
             ))}
+          </div>
+
+          <div className="md:hidden">
+            <div className="relative">
+              <button
+                type="button"
+                aria-label="Previous room"
+                disabled={roomIndex === 0}
+                onClick={() => scrollRooms(-1)}
+                className="absolute left-2 top-[100px] -translate-y-1/2 z-10 w-11 h-11 rounded-full border border-[#E5E7EB] bg-white shadow-md disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center justify-center"
+              >
+                <CaretLeft weight="regular" className="w-5 h-5" />
+              </button>
+              <div
+                ref={roomSliderRef}
+                className="flex gap-4 overflow-x-auto snap-x snap-mandatory scroll-snap-stop-always no-scrollbar"
+              >
+                {topRooms.map((room) => (
+                  <div key={room.slug} className="snap-center shrink-0 w-[calc(100%-32px)]">
+                    <RoomCard room={room} />
+                  </div>
+                ))}
+              </div>
+              <button
+                type="button"
+                aria-label="Next room"
+                disabled={roomIndex === topRooms.length - 1}
+                onClick={() => scrollRooms(1)}
+                className="absolute right-2 top-[100px] -translate-y-1/2 z-10 w-11 h-11 rounded-full border border-[#E5E7EB] bg-white shadow-md disabled:opacity-40 disabled:cursor-not-allowed inline-flex items-center justify-center"
+              >
+                <CaretRight weight="regular" className="w-5 h-5" />
+              </button>
+            </div>
+            <div className="mt-4 flex flex-col items-center gap-3">
+              <p className="text-sm font-medium text-[#374151]">{roomIndex + 1} / {topRooms.length}</p>
+              <div className="flex items-center gap-2" aria-label="Choose room">
+                {topRooms.map((room, i) => (
+                  <button
+                    key={room.slug}
+                    type="button"
+                    aria-label={`Show room ${i + 1}`}
+                    aria-current={i === roomIndex ? 'true' : undefined}
+                    onClick={() => jumpToRoom(i)}
+                    className={`h-2 rounded-full transition-all ${i === roomIndex ? 'w-6 bg-[#FFC83D]' : 'w-2 bg-[#D1D5DB]'}`}
+                  />
+                ))}
+              </div>
+            </div>
           </div>
 
           <div className="mt-10 text-center">
@@ -393,31 +481,7 @@ export function HomeSections({
         </div>
       </motion.section>
 
-      {/* SECTION 5 - TWO LARGE ROUNDED IMAGE BLOCKS ONLY (no text, headings, overlays, or buttons) */}
-      <motion.section
-        {...sectionReveal}
-        aria-label="HIGH GUESTHOUSE views"
-        className="bg-[#FAFAFA] py-12 md:py-[72px] border-b border-[#E5E7EB]"
-      >
-        <div className="max-w-[1200px] mx-auto px-4 md:px-6 grid grid-cols-1 md:grid-cols-2 gap-6">
-          {SECTION_5_IMAGES.map((img) => (
-            <div
-              key={img.src}
-              className="relative min-h-[280px] sm:min-h-[340px] rounded-[24px] overflow-hidden bg-[#F3F4F6]"
-            >
-              <SafeImage
-                src={img.src}
-                alt={img.alt}
-                fallbackTitle={SITE_CONFIG.propertyName}
-                fill
-                loading="lazy"
-                sizes="(max-width: 768px) 100vw, 580px"
-                className="object-cover"
-              />
-            </div>
-          ))}
-        </div>
-      </motion.section>
+      <GallerySection />
 
       {/* SECTION 6 (Top Categories) deleted cleanly */}
 

@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import { CaretDown, List, ShieldCheck, SignOut, SquaresFour, X } from '@phosphor-icons/react';
-import { SITE_CONFIG } from '@/src/config';
+import { COMPANY_LINKS, SITE_CONFIG } from '@/src/config';
 import { isAdminUser } from '@/src/lib/auth';
 import { useAuth } from './AuthProvider';
 import { Logo } from './Logo';
@@ -17,7 +17,9 @@ export function Navbar() {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
+  const [supportOpen, setSupportOpen] = useState(false);
   const accountRef = useRef<HTMLDivElement>(null);
+  const supportRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 10);
@@ -31,10 +33,14 @@ export function Navbar() {
       if (accountRef.current && !accountRef.current.contains(e.target as Node)) {
         setAccountOpen(false);
       }
+      if (supportRef.current && !supportRef.current.contains(e.target as Node)) {
+        setSupportOpen(false);
+      }
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         setAccountOpen(false);
+        setSupportOpen(false);
         setMobileOpen(false);
       }
     };
@@ -76,12 +82,39 @@ export function Navbar() {
 
         {/* Desktop & Tablet Controls */}
         <div className="hidden sm:flex items-center gap-3 shrink-0">
-          <Link
-            href="/support"
-            className="text-sm font-medium text-[#374151] hover:text-[#1A1A1A] px-3 py-2 min-h-[44px] inline-flex items-center rounded-full hover:bg-[#F9FAFB] transition-colors"
-          >
-            Support
-          </Link>
+          <div className="relative" ref={supportRef}>
+            <button
+              type="button"
+              onClick={() => setSupportOpen((open) => !open)}
+              aria-expanded={supportOpen}
+              aria-haspopup="menu"
+              className="text-sm font-medium text-[#374151] hover:text-[#1A1A1A] px-3 py-2 min-h-[44px] inline-flex items-center gap-1 rounded-full hover:bg-[#F9FAFB] transition-colors cursor-pointer"
+            >
+              Support
+              <CaretDown weight="regular" className="w-4 h-4" />
+            </button>
+            <AnimatePresence>
+              {supportOpen && (
+                <motion.div
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: 6 }}
+                  transition={{ duration: 0.15 }}
+                  role="menu"
+                  className="absolute right-0 mt-2 w-56 bg-white border border-[#E5E7EB] rounded-2xl shadow-xl py-1.5 z-50"
+                >
+                  <Link href="/support" role="menuitem" onClick={() => setSupportOpen(false)} className="flex min-h-[44px] items-center px-4 text-sm text-[#374151] hover:bg-[#F9FAFB]">
+                    Help Center
+                  </Link>
+                  {COMPANY_LINKS.map((link) => (
+                    <Link key={link.href} href={link.href} role="menuitem" onClick={() => setSupportOpen(false)} className="flex min-h-[44px] items-center px-4 text-sm text-[#374151] hover:bg-[#F9FAFB]">
+                      {link.label}
+                    </Link>
+                  ))}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
 
           <NotificationBell />
 
@@ -178,13 +211,30 @@ export function Navbar() {
             transition={{ duration: 0.16 }}
             className="sm:hidden bg-white border-b border-[#E5E7EB] shadow-lg px-4 py-4 space-y-2.5"
           >
-            <Link
-              href="/support"
-              onClick={() => setMobileOpen(false)}
-              className="w-full min-h-[44px] px-4 rounded-xl text-sm font-medium text-[#1A1A1A] hover:bg-[#F9FAFB] flex items-center"
-            >
-              Support
-            </Link>
+            <div className="w-full">
+              <button
+                type="button"
+                onClick={() => setSupportOpen((open) => !open)}
+                aria-expanded={supportOpen}
+                aria-haspopup="menu"
+                className="w-full min-h-[48px] px-4 rounded-xl text-sm font-medium text-[#1A1A1A] hover:bg-[#F9FAFB] flex items-center justify-between"
+              >
+                Support
+                <CaretDown weight="regular" className={`w-4 h-4 transition-transform ${supportOpen ? 'rotate-180' : ''}`} />
+              </button>
+              {supportOpen && (
+                <div role="menu" className="w-full px-2 pb-1">
+                  <Link href="/support" role="menuitem" onClick={() => { setSupportOpen(false); setMobileOpen(false); }} className="flex min-h-[48px] w-full items-center px-4 text-sm text-[#374151]">
+                    Help Center
+                  </Link>
+                  {COMPANY_LINKS.map((link) => (
+                    <Link key={link.href} href={link.href} role="menuitem" onClick={() => { setSupportOpen(false); setMobileOpen(false); }} className="flex min-h-[48px] w-full items-center px-4 text-sm text-[#374151]">
+                      {link.label}
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
 
             {user ? (
               <>

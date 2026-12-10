@@ -94,7 +94,7 @@ export function HeroSearch({
   return (
     <section
       aria-label={`Search stays at ${SITE_CONFIG.propertyName}, ${SITE_CONFIG.city}`}
-      className="relative w-full min-h-[560px] lg:h-[85vh] flex items-center justify-center py-12 px-4 md:px-6 overflow-visible"
+      className="hero-section relative w-full h-[calc(100svh-var(--nav-h))] min-h-[560px] flex items-center justify-center py-6 sm:py-8 md:py-10 px-4 md:px-6 overflow-hidden"
     >
       {/* Background Photo / Slow Slideshow starting with IMG_1504.JPG */}
       <div className="absolute inset-0 overflow-hidden bg-[#1A1A1A]">

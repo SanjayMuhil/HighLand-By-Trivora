@@ -1,5 +1,5 @@
 import type { MetadataRoute } from 'next';
-import { SITE_CONFIG } from '@/src/config';
+import { COMPANY_LINKS, SITE_CONFIG } from '@/src/config';
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const baseUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000').replace(/\/$/, '');
@@ -14,10 +14,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     '/saved',
     '/dashboard',
     '/member-benefits',
-    '/company/about',
-    '/company/careers',
-    '/company/partnerships',
-    '/company/feedback',
+    ...COMPANY_LINKS.map((link) => link.href),
   ];
 
   return staticRoutes.map((path) => ({

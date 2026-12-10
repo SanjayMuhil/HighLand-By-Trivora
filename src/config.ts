@@ -57,3 +57,10 @@ export const SITE_CONFIG = {
   heroMedia: HERO_MEDIA,
   destinationSuggestions: ['HIGH GUESTHOUSE, Mankulam', 'Virijapara, Munnar', 'Bison Valley, Munnar'],
 } as const;
+
+export const COMPANY_LINKS = [
+  { label: 'Feedback', href: '/company/feedback' },
+  { label: 'Contact us', href: '/company/contact' },
+  { label: 'How to reach us', href: '/company/how-to-reach' },
+  { label: 'Nearby places', href: '/company/nearby-places' },
+] as const;

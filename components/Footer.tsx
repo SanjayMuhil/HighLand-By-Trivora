@@ -1,7 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { Envelope, MapPin, Phone, WhatsappLogo } from '@phosphor-icons/react/ssr';
-import { SITE_CONFIG } from '@/src/config';
+import { COMPANY_LINKS, SITE_CONFIG } from '@/src/config';
 import { Logo } from './Logo';
 
 export function Footer() {
@@ -13,38 +13,16 @@ export function Footer() {
           <div>
             <h3 className="text-sm font-bold text-[#1A1A1A] mb-3.5">Company</h3>
             <ul className="space-y-2.5 text-sm">
-              <li>
-                <Link
-                  href="/company/about"
-                  className="text-[#374151] underline underline-offset-2 hover:text-[#1A1A1A]"
-                >
-                  About
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/company/careers"
-                  className="text-[#374151] underline underline-offset-2 hover:text-[#1A1A1A]"
-                >
-                  Careers
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/company/partnerships"
-                  className="text-[#374151] underline underline-offset-2 hover:text-[#1A1A1A]"
-                >
-                  Partnerships
-                </Link>
-              </li>
-              <li>
-                <Link
-                  href="/company/feedback"
-                  className="text-[#374151] underline underline-offset-2 hover:text-[#1A1A1A]"
-                >
-                  Feedback
-                </Link>
-              </li>
+              {COMPANY_LINKS.map((link) => (
+                <li key={link.href}>
+                  <Link
+                    href={link.href}
+                    className="inline-flex min-h-[44px] items-center text-[#374151] underline underline-offset-2 hover:text-[#1A1A1A]"
+                  >
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
             </ul>
           </div>
 
