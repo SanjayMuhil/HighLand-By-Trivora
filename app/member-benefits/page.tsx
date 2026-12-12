@@ -44,7 +44,7 @@ export default function MemberBenefitsPage() {
           <Link href="/signin" className="btn-primary-yellow px-6 py-3 text-sm inline-flex items-center">
             Sign in or create free account
           </Link>
-          <Link href={`/properties/${SITE_CONFIG.propertySlug}#Rooms`} className="btn-secondary-outline px-6 py-3 text-sm inline-flex items-center">
+          <Link href={`/properties/${SITE_CONFIG.propertySlug}`} className="btn-secondary-outline px-6 py-3 text-sm inline-flex items-center">
             View rooms
           </Link>
         </div>

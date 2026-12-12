@@ -4,9 +4,10 @@ import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
-import { CaretDown, List, ShieldCheck, SignOut, SquaresFour, X } from '@phosphor-icons/react';
+import { CaretDown, Heart, List, ShieldCheck, SignOut, SquaresFour, X } from '@phosphor-icons/react';
 import { COMPANY_LINKS, SITE_CONFIG } from '@/src/config';
 import { isAdminUser } from '@/src/lib/auth';
+import { getDefaultRouteForRole } from '@/src/lib/permissions';
 import { useAuth } from './AuthProvider';
 import { Logo } from './Logo';
 import { NotificationBell } from './NotificationBell';
@@ -61,8 +62,14 @@ export function Navbar() {
   };
 
   const admin = isAdminUser(user);
-  const dashboardHref = admin ? '/admin' : '/dashboard';
-  const dashboardLabel = admin ? 'Admin Dashboard' : 'Dashboard';
+  const dashboardHref = user ? getDefaultRouteForRole(user.role) : '/dashboard';
+  const dashboardLabel = admin
+    ? 'Admin Dashboard'
+    : user?.role === 'HOSPITALITY'
+    ? 'Housekeeping Panel'
+    : user?.role === 'SECURITY'
+    ? 'Security Panel'
+    : 'My bookings';
 
   return (
     <header
@@ -146,19 +153,28 @@ export function Navbar() {
                     role="menu"
                     className="absolute right-0 mt-2 w-52 bg-white border border-[#E5E7EB] rounded-2xl shadow-xl py-1.5 z-50"
                   >
-                    <Link
-                      href={dashboardHref}
-                      role="menuitem"
-                      onClick={() => setAccountOpen(false)}
-                      className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-[#374151] hover:bg-[#F9FAFB] hover:text-[#1A1A1A]"
-                    >
-                      {admin ? (
-                        <ShieldCheck weight="regular" className="w-4 h-4 text-[#168A4A]" />
-                      ) : (
-                        <SquaresFour weight="regular" className="w-4 h-4 text-[#6B7280]" />
-                      )}
-                      {dashboardLabel}
-                    </Link>
+                      <Link
+                        href={dashboardHref}
+                        role="menuitem"
+                        onClick={() => setAccountOpen(false)}
+                        className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-[#374151] hover:bg-[#F9FAFB] hover:text-[#1A1A1A]"
+                      >
+                        {admin ? (
+                          <ShieldCheck weight="regular" className="w-4 h-4 text-[#168A4A]" />
+                        ) : (
+                          <SquaresFour weight="regular" className="w-4 h-4 text-[#6B7280]" />
+                        )}
+                        {dashboardLabel}
+                      </Link>
+                      <Link
+                        href="/saved"
+                        role="menuitem"
+                        onClick={() => setAccountOpen(false)}
+                        className="flex items-center gap-2.5 px-4 py-2.5 text-sm text-[#374151] hover:bg-[#F9FAFB] hover:text-[#1A1A1A]"
+                      >
+                        <Heart weight="regular" className="w-4 h-4 text-[#6B7280]" />
+                        Saved
+                      </Link>
                     <button
                       type="button"
                       role="menuitem"
@@ -245,6 +261,14 @@ export function Navbar() {
                 >
                   {admin ? <ShieldCheck weight="regular" className="w-4 h-4" /> : <SquaresFour weight="regular" className="w-4 h-4" />}
                   {dashboardLabel} ({user.name})
+                </Link>
+                <Link
+                  href="/saved"
+                  onClick={() => setMobileOpen(false)}
+                  className="btn-secondary-outline w-full py-2.5 text-sm flex items-center justify-center gap-2"
+                >
+                  <Heart weight="regular" className="w-4 h-4" />
+                  Saved
                 </Link>
                 <button
                   type="button"

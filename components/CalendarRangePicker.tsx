@@ -2,6 +2,7 @@
 
 import React, { useMemo, useState } from 'react';
 import { CaretLeft, CaretRight } from '@phosphor-icons/react';
+import { Button } from './Button';
 import {
   addMonths,
   diffNights,
@@ -110,7 +111,7 @@ export function CalendarRangePicker({
   const nights = checkOut > checkIn ? diffNights(checkIn, checkOut) : 0;
 
   return (
-    <div className="bg-white border border-[#E5E7EB] rounded-2xl shadow-2xl p-4 sm:p-5 w-full max-w-[640px]">
+    <div className="bg-white border border-[#E5E7EB] rounded-2xl shadow-2xl p-4 sm:p-5 w-full md:w-[620px]">
       <div className="flex items-center justify-between mb-3">
         <button
           type="button"
@@ -136,20 +137,16 @@ export function CalendarRangePicker({
         </button>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         {renderMonth(month1.year, month1.monthIndex)}
-        <div className="hidden sm:block">{renderMonth(month2.year, month2.monthIndex)}</div>
+        <div className="hidden md:block">{renderMonth(month2.year, month2.monthIndex)}</div>
       </div>
 
       {onClose && (
         <div className="mt-4 pt-3 border-t border-[#E5E7EB] flex justify-end">
-          <button
-            type="button"
-            onClick={onClose}
-            className="btn-primary-yellow px-5 py-2 text-xs sm:text-sm cursor-pointer"
-          >
+          <Button variant="primary" size="sm" onClick={onClose}>
             Done
-          </button>
+          </Button>
         </div>
       )}
     </div>

@@ -119,7 +119,7 @@ function AdminBookingDetailContent() {
     booking.payments[0];
 
   const propertyWaHref = `https://wa.me/${SITE_CONFIG.whatsapp}?text=${encodeURIComponent(
-    `HIGH GUESTHOUSE Update — Booking ID: ${booking.bookingCode}, Guest: ${booking.guestName} (${booking.guestPhone}), Room: ${booking.room.name}, Dates: ${booking.checkInDate} to ${booking.checkOutDate}, Total: ${formatInr(booking.totalInr)}.`
+    `HIGHLAND Update — Booking ID: ${booking.bookingCode}, Guest: ${booking.guestName} (${booking.guestPhone}), Room: ${booking.room.name}, Dates: ${booking.checkInDate} to ${booking.checkOutDate}, Total: ${formatInr(booking.totalInr)}.`
   )}`;
 
   const openFullSizeProof = () => {

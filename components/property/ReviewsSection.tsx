@@ -1,118 +1,153 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
-import { ChatCircle, CheckCircle } from '@phosphor-icons/react';
-import { getReviewsForProperty } from '@/src/data/reviews';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import { PencilSimple } from '@phosphor-icons/react';
+import { SITE_CONFIG } from '@/src/config';
+import { api, DemoReviewRecord, subscribeDemoStoreChange } from '@/src/lib/api';
+import { isAdminUser } from '@/src/lib/auth';
 import { PropertyData } from '@/src/data/rooms';
 import { ratingLabel } from '@/src/utils/dateAndPrice';
-import { SafeImage } from '../SafeImage';
+import { useAuth } from '../AuthProvider';
+import { Button } from '../Button';
+import { ReviewCard } from '../ReviewCard';
+import { WriteReviewModal } from './WriteReviewModal';
 
 export function ReviewsSection({ property }: { property: PropertyData }) {
-  const allReviews = useMemo(
-    () =>
-      getReviewsForProperty(
-        property.slug,
-        property.reviewCount,
-        property.rating,
-        'HIGH GUESTHOUSE Desk'
-      ),
-    [property.slug, property.reviewCount, property.rating]
-  );
+  const router = useRouter();
+  const { user } = useAuth();
+  const adminOk = isAdminUser(user);
 
+  const [reviews, setReviews] = useState<DemoReviewRecord[]>([]);
   const [minScore, setMinScore] = useState<string>('');
   const [travelerType, setTravelerType] = useState<string>('');
   const [withPhotos, setWithPhotos] = useState(false);
-  const [sortBy, setSortBy] = useState<'relevant' | 'newest' | 'highest' | 'lowest'>('relevant');
+  const [sortBy, setSortBy] = useState<'relevant' | 'newest' | 'highest' | 'lowest'>('newest');
   const [visibleCount, setVisibleCount] = useState(6);
 
+  const [writeOpen, setWriteOpen] = useState(false);
+  const [editingReview, setEditingReview] = useState<DemoReviewRecord | null>(null);
+
+  const loadReviews = useCallback(() => {
+    const fetcher = adminOk ? api.admin.listReviews() : api.reviews.listPublic();
+    fetcher
+      .then((res) => setReviews(res.reviews))
+      .catch(() => {
+        api.reviews.listPublic().then((res) => setReviews(res.reviews)).catch(() => {});
+      });
+  }, [adminOk]);
+
+  useEffect(() => {
+    const timer = setTimeout(loadReviews, 0);
+    const unsub = subscribeDemoStoreChange(loadReviews);
+    return () => {
+      clearTimeout(timer);
+      unsub();
+    };
+  }, [loadReviews]);
+
+  const visibleReviews = useMemo(
+    () => (adminOk ? reviews : reviews.filter((r) => !r.hidden)),
+    [reviews, adminOk]
+  );
+
+  const stats = useMemo(() => {
+    const nonHidden = reviews.filter((r) => !r.hidden);
+    const total = nonHidden.length;
+    if (total === 0) {
+      return {
+        avg: property.rating,
+        total: 0,
+        cleanliness: property.categoryScores.cleanliness,
+        staff: property.categoryScores.staff,
+        amenities: property.categoryScores.amenities,
+        condition: property.categoryScores.condition,
+      };
+    }
+    const avgOf = (pick: (r: DemoReviewRecord) => number) =>
+      Number((nonHidden.reduce((s, r) => s + pick(r), 0) / total).toFixed(1));
+    return {
+      avg: avgOf((r) => r.overallScore),
+      total,
+      cleanliness: avgOf((r) => r.cleanliness),
+      staff: avgOf((r) => r.staff),
+      amenities: avgOf((r) => r.amenities),
+      condition: avgOf((r) => r.condition),
+    };
+  }, [reviews, property]);
+
   const filtered = useMemo(() => {
-    const list = allReviews.filter((r) => {
-      if (minScore && r.score < Number(minScore)) return false;
+    const list = visibleReviews.filter((r) => {
+      if (minScore && r.overallScore < Number(minScore)) return false;
       if (travelerType && r.travelerType !== travelerType) return false;
       if (withPhotos && r.photos.length === 0) return false;
       return true;
     });
 
     const sorted = [...list];
-    if (sortBy === 'newest') sorted.sort((a, b) => b.dateIso.localeCompare(a.dateIso));
-    else if (sortBy === 'highest') sorted.sort((a, b) => b.score - a.score);
-    else if (sortBy === 'lowest') sorted.sort((a, b) => a.score - b.score);
+    if (sortBy === 'newest') sorted.sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+    else if (sortBy === 'highest') sorted.sort((a, b) => b.overallScore - a.overallScore);
+    else if (sortBy === 'lowest') sorted.sort((a, b) => a.overallScore - b.overallScore);
     else {
       sorted.sort((a, b) => {
-        const wa = (a.managerResponse ? 2 : 0) + (a.photos.length > 0 ? 1 : 0);
-        const wb = (b.managerResponse ? 2 : 0) + (b.photos.length > 0 ? 1 : 0);
-        if (wb !== wa) return wb - wa;
-        return b.score - a.score;
+        if (a.isSample !== b.isSample) return a.isSample ? 1 : -1;
+        return b.overallScore - a.overallScore || b.createdAt.localeCompare(a.createdAt);
       });
     }
     return sorted;
-  }, [allReviews, minScore, travelerType, withPhotos, sortBy]);
-
-  const likedSummaries = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const r of allReviews) {
-      for (const tag of r.likedTags) {
-        counts.set(tag, (counts.get(tag) ?? 0) + 1);
-      }
-    }
-    const top = Array.from(counts.entries())
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 3);
-    if (top.length === 0) {
-      return [
-        { label: 'Cleanliness praised by guests', count: 1 },
-        { label: '24-hour front desk highlighted', count: 1 },
-        { label: 'Free Wi-Fi praised by guests', count: 1 },
-      ];
-    }
-    return top.map(([tag, count]) => ({
-      label: `${tag.charAt(0).toUpperCase() + tag.slice(1)} praised by guests`,
-      count,
-    }));
-  }, [allReviews]);
+  }, [visibleReviews, minScore, travelerType, withPhotos, sortBy]);
 
   const scoreBars = [
-    { label: 'Cleanliness', score: property.categoryScores.cleanliness },
-    { label: 'Staff & service', score: property.categoryScores.staff },
-    { label: 'Amenities', score: property.categoryScores.amenities },
-    { label: 'Property conditions & facilities', score: property.categoryScores.condition },
+    { label: 'Cleanliness', score: stats.cleanliness },
+    { label: 'Staff & service', score: stats.staff },
+    { label: 'Amenities', score: stats.amenities },
+    { label: 'Property conditions & facilities', score: stats.condition },
   ];
 
   const displayed = filtered.slice(0, visibleCount);
 
+  const handleWriteClick = () => {
+    if (!user) {
+      router.push(`/signin?redirect=${encodeURIComponent(`/properties/${SITE_CONFIG.propertySlug}#reviews`)}`);
+      return;
+    }
+    setEditingReview(null);
+    setWriteOpen(true);
+  };
+
   return (
     <section id="reviews" className="scroll-mt-36 pt-10 border-t border-[#E5E7EB] space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 className="text-2xl font-bold text-[#1A1A1A]">Guest reviews</h2>
+          <p className="text-sm text-[#6B7280] mt-0.5">
+            Real feedback from verified stays and guests at {SITE_CONFIG.propertyName}.
+          </p>
+        </div>
+
+        <Button variant="primary" onClick={handleWriteClick}>
+          <PencilSimple weight="regular" className="w-4 h-4" />
+          {user ? 'Write a review' : 'Sign in to write a review'}
+        </Button>
+      </div>
+
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <div className="lg:col-span-5 rounded-[16px] border border-[#E5E7EB] bg-[#FAFAFA] p-6 space-y-4">
           <div className="flex items-center gap-3.5">
             <span className="rounded-xl bg-[#168A4A] text-white text-3xl font-bold px-4 py-2">
-              {property.rating.toFixed(1)}
+              {stats.avg.toFixed(1)}
             </span>
             <div>
               <p className="text-sm font-bold text-[#1A1A1A]">
-                This property is rated {property.rating.toFixed(1)} out of 10
+                {SITE_CONFIG.propertyName} is rated {stats.avg.toFixed(1)} out of 10
               </p>
-              <p className="text-base font-bold text-[#168A4A]">{ratingLabel(property.rating)}</p>
-              <p className="text-xs text-[#6B7280]">{property.reviewCount} guest reviews</p>
+              <p className="text-base font-bold text-[#168A4A]">{ratingLabel(stats.avg)}</p>
+              <p className="text-xs text-[#6B7280]">{stats.total} reviews</p>
             </div>
           </div>
-
-          <div className="pt-3 border-t border-[#E5E7EB]">
-            <h3 className="text-sm font-bold text-[#1A1A1A] mb-2.5">What guests liked</h3>
-            <ul className="space-y-2 text-sm text-[#374151]">
-              {likedSummaries.map((item) => (
-                <li key={item.label} className="flex items-start gap-2">
-                  <CheckCircle weight="regular" className="w-4 h-4 text-[#168A4A] shrink-0 mt-0.5" />
-                  <span>
-                    {item.label} ({item.count} {item.count === 1 ? 'review' : 'reviews'})
-                  </span>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-3 text-[11px] text-[#6B7280]">
-              Sample reviews shown until live guest feedback accumulates.
-            </p>
-          </div>
+          <p className="text-xs text-[#6B7280] pt-2 border-t border-[#E5E7EB]">
+            Reviews update immediately across Home, Property Details, and Feedback.
+          </p>
         </div>
 
         <div className="lg:col-span-7 rounded-[16px] border border-[#E5E7EB] bg-white p-6 space-y-4">
@@ -167,7 +202,7 @@ export function ReviewsSection({ property }: { property: PropertyData }) {
               className="min-h-[44px] rounded-full border border-[#D1D5DB] bg-white px-4 text-xs sm:text-sm text-[#1A1A1A]"
             >
               <option value="">Traveler type: All</option>
-              <option value="Couple">Couple</option>
+              <option value="Couples">Couples</option>
               <option value="Family">Family</option>
               <option value="Solo">Solo</option>
               <option value="Friends">Friends</option>
@@ -190,9 +225,7 @@ export function ReviewsSection({ property }: { property: PropertyData }) {
           </div>
 
           <div className="flex items-center gap-3">
-            <span className="text-xs sm:text-sm text-[#6B7280]">
-              Showing {filtered.length} reviews
-            </span>
+            <span className="text-xs sm:text-sm text-[#6B7280]">Showing {filtered.length} reviews</span>
             <select
               suppressHydrationWarning
               aria-label="Sort reviews"
@@ -200,95 +233,70 @@ export function ReviewsSection({ property }: { property: PropertyData }) {
               onChange={(e) => setSortBy(e.target.value as typeof sortBy)}
               className="min-h-[44px] rounded-full border border-[#D1D5DB] bg-white px-4 text-xs sm:text-sm text-[#1A1A1A]"
             >
-              <option value="relevant">Sort by: Most relevant</option>
               <option value="newest">Sort by: Newest</option>
+              <option value="relevant">Sort by: Most relevant</option>
               <option value="highest">Sort by: Highest</option>
               <option value="lowest">Sort by: Lowest</option>
             </select>
           </div>
         </div>
 
-        <div className="space-y-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {displayed.length === 0 ? (
-            <p className="text-sm text-[#6B7280] py-4">No reviews match the selected filters.</p>
+            <p className="text-sm text-[#6B7280] py-4 col-span-full">
+              No reviews match the selected filters.
+            </p>
           ) : (
-            displayed.map((rev) => (
-              <article
-                key={rev.id}
-                className="rounded-[16px] border border-[#E5E7EB] bg-white p-5 space-y-3"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-sm font-bold text-[#1A1A1A]">
-                    <span className="text-[#168A4A]">{rev.score}/10</span>{' '}
-                    <span>{rev.scoreLabel}</span>
-                  </p>
-                  <span className="inline-flex items-center gap-1 text-xs font-medium text-[#168A4A]">
-                    <CheckCircle weight="regular" className="w-3.5 h-3.5" />
-                    {rev.isSample ? 'Sample review' : 'Verified review'}
-                  </span>
-                </div>
-
-                <div className="text-xs text-[#6B7280] flex flex-wrap gap-x-3 gap-y-1">
-                  <span className="font-semibold text-[#1A1A1A]">{rev.reviewerName}</span>
-                  <span>• {rev.travelerType}</span>
-                  <span>• {rev.dateIso}</span>
-                </div>
-
-                <p className="text-xs text-[#374151]">
-                  <strong className="text-[#1A1A1A]">Liked:</strong> {rev.likedTags.join(', ')}
-                </p>
-
-                <p className="text-sm text-[#374151] leading-relaxed">{rev.text}</p>
-
-                {rev.photos.length > 0 && (
-                  <div className="flex gap-2.5 overflow-x-auto">
-                    {rev.photos.map((photo, idx) => (
-                      <div
-                        key={idx}
-                        className="relative w-24 h-20 rounded-xl overflow-hidden shrink-0 bg-[#F3F4F6]"
-                      >
-                        <SafeImage
-                          src={photo}
-                          alt={`Guest review photo ${idx + 1}`}
-                          fallbackTitle={rev.reviewerName}
-                          fill
-                          loading="lazy"
-                          sizes="96px"
-                          className="object-cover"
-                        />
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                <p className="text-xs text-[#6B7280]">{rev.stayedLabel}</p>
-
-                {rev.managerResponse && (
-                  <div className="mt-2 ml-3 sm:ml-6 rounded-xl bg-[#FAFAFA] border-l-4 border-[#FFC83D] p-3.5 text-xs sm:text-sm space-y-1">
-                    <p className="font-semibold text-[#1A1A1A] flex items-center gap-1.5">
-                      <ChatCircle weight="regular" className="w-4 h-4" />
-                      Response from {rev.managerResponse.managerName} on {rev.managerResponse.dateIso}
-                    </p>
-                    <p className="text-[#374151]">{rev.managerResponse.text}</p>
-                  </div>
-                )}
-              </article>
-            ))
+            displayed.map((rev) => {
+              const isAuthor = Boolean(user && user.email === rev.authorEmail);
+              return (
+                <ReviewCard
+                  key={rev.id}
+                  review={rev}
+                  canEdit={isAuthor}
+                  canDelete={isAuthor || adminOk}
+                  isAdmin={adminOk}
+                  onEdit={(target) => {
+                    setEditingReview(target);
+                    setWriteOpen(true);
+                  }}
+                  onDelete={async (target) => {
+                    if (!window.confirm('Delete this review?')) return;
+                    if (adminOk && !isAuthor) {
+                      await api.admin.deleteReview(target.id);
+                    } else {
+                      await api.reviews.deleteOwn(target.id);
+                    }
+                    loadReviews();
+                  }}
+                  onToggleHidden={async (target) => {
+                    await api.admin.toggleReviewVisibility(target.id, !target.hidden);
+                    loadReviews();
+                  }}
+                />
+              );
+            })
           )}
         </div>
 
         {visibleCount < filtered.length && (
           <div className="pt-2 text-center">
-            <button
-              type="button"
+            <Button
+              variant="secondary"
               onClick={() => setVisibleCount((c) => c + 6)}
-              className="btn-secondary-outline px-6 py-2.5 text-sm cursor-pointer"
             >
               Show more ({filtered.length - visibleCount} remaining)
-            </button>
+            </Button>
           </div>
         )}
       </div>
+
+      <WriteReviewModal
+        open={writeOpen}
+        initialReview={editingReview}
+        onClose={() => setWriteOpen(false)}
+        onSaved={loadReviews}
+      />
     </section>
   );
 }

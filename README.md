@@ -1,6 +1,6 @@
-# HighLand By Trivora — HIGH GUESTHOUSE (Munnar, Kerala)
+# HighLand By Trivora — HIGHLAND (Munnar, Kerala)
 
-A mobile-first direct hotel booking application for **HIGH GUESTHOUSE** (`Virijapara, Mankulam, Munnar, Idukki Dt., Kerala 685565`) built with **Next.js 16 (App Router)**, **TypeScript**, **Tailwind CSS**, **Framer Motion**, **Phosphor Icons**, and **Figtree**.
+A mobile-first direct hotel booking application for **HIGHLAND** (`Virijapara, Mankulam, Munnar, Idukki Dt., Kerala 685565`) built with **Next.js 16 (App Router)**, **TypeScript**, **Tailwind CSS**, **Framer Motion**, **Phosphor Icons**, and **Figtree**.
 
 **Backend removed. Frontend only. Demo data is stored in the browser.**
 

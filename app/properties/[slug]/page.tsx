@@ -53,6 +53,13 @@ async function PropertyDetailLoader({ params, searchParams }: Props) {
       initialChildren={typeof sp.children === 'string' ? Number(sp.children) || 0 : 0}
       initialRooms={typeof sp.rooms === 'string' ? Number(sp.rooms) || 1 : 1}
       initialRatePlan={typeof sp.ratePlan === 'string' ? sp.ratePlan : undefined}
+      initialRoomType={
+        typeof sp.roomType === 'string'
+          ? sp.roomType
+          : typeof sp.room === 'string'
+          ? sp.room
+          : undefined
+      }
     />
   );
 }

@@ -56,7 +56,7 @@ export const SAMPLE_HELP_CATEGORIES: HelpCategoryData[] = [
   {
     slug: 'security',
     name: 'Security',
-    description: 'Verified payments, receipts, and contacting HIGH GUESTHOUSE',
+    description: 'Verified payments, receipts, and contacting HIGHLAND',
     icon: 'lock',
   },
   {
@@ -106,7 +106,7 @@ export const SAMPLE_HELP_ARTICLES: HelpArticleData[] = [
     summary: 'Check upcoming weekend room tariffs directly from the home page or /deals.',
     isPopular: true,
     content:
-      'Visit /deals or Last-minute weekend deals on the home page to check upcoming Friday to Sunday rates across all 5 room types at HIGH GUESTHOUSE.',
+      'Visit /deals or Last-minute weekend deals on the home page to check upcoming Friday to Sunday rates across all 5 room types at HIGHLAND.',
   },
   {
     slug: 'gst-breakdown-explained',
@@ -161,7 +161,7 @@ export const SAMPLE_HELP_ARTICLES: HelpArticleData[] = [
     categorySlug: 'account',
     title: 'Saving rooms & comparing options',
     summary: 'Use the heart button on any of the 5 room cards.',
-    content: 'Tap the heart button on any HIGH GUESTHOUSE room card to bookmark it in /saved for easy comparison.',
+    content: 'Tap the heart button on any HIGHLAND room card to bookmark it in /saved for easy comparison.',
   },
   {
     slug: 'delete-my-account',
@@ -199,15 +199,15 @@ export const SAMPLE_HELP_ARTICLES: HelpArticleData[] = [
     title: 'Property facilities & guest accessibility',
     summary: 'Car park, 24-hour front desk, air conditioning, free Wi-Fi, and disabled guest facilities.',
     content:
-      'HIGH GUESTHOUSE includes on-site car parking, 24-hour front desk, restaurants, airport transfer assistance, pets allowed, nightclub, smoking area, facilities for disabled guests, air conditioning, and free Wi-Fi in rooms.',
+      'HIGHLAND includes on-site car parking, 24-hour front desk, restaurants, airport transfer assistance, pets allowed, nightclub, smoking area, facilities for disabled guests, air conditioning, and free Wi-Fi in rooms.',
   },
   {
     slug: 'munnar-ghat-road-weather',
     categorySlug: 'travel-alerts',
-    title: 'Reaching HIGH GUESTHOUSE, Virijapara, Mankulam',
+    title: 'Reaching HIGHLAND, Virijapara, Mankulam',
     summary: 'Airports (COK 56.8 km, CJB 101.4 km), bus station (17.0 km), and waterfalls nearby.',
     content:
-      'Address: HIGH GUESTHOUSE, Virijapara, Mankulam, Munnar, Idukki Dt., Kerala 685565 (Bison Valley, Mankulum). Nearby landmarks (straight-line): Viripara Waterfall 7.8 km, Valara Waterfalls 11.9 km, Cheeyappara Waterfalls 12.1 km, Meridian Hospital 13.2 km, Kurians Hospital 13.3 km.',
+      'Address: HIGHLAND, Virijapara, Mankulam, Munnar, Idukki Dt., Kerala 685565 (Bison Valley, Mankulum). Nearby landmarks (straight-line): Viripara Waterfall 7.8 km, Valara Waterfalls 11.9 km, Cheeyappara Waterfalls 12.1 km, Meridian Hospital 13.2 km, Kurians Hospital 13.3 km.',
   },
   {
     slug: 'member-prices-benefits',

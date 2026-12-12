@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Bell, Check } from '@phosphor-icons/react';
 import { api, DemoNotificationRecord, subscribeDemoStoreChange } from '@/src/lib/api';
+import { isAdminUser } from '@/src/lib/auth';
 import { useAuth } from './AuthProvider';
 
 export function NotificationBell() {
@@ -109,11 +110,12 @@ export function NotificationBell() {
               </p>
             ) : (
               items.slice(0, 12).map((n) => {
+                const adminOk = isAdminUser(user);
                 const targetHref = n.bookingId
-                  ? user.role === 'ADMIN'
+                  ? adminOk
                     ? `/admin/bookings/${n.bookingId}`
                     : `/dashboard/bookings/${n.bookingId}`
-                  : user.role === 'ADMIN'
+                  : adminOk
                   ? '/admin'
                   : '/dashboard';
                 return (

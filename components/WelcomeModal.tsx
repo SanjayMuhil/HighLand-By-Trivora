@@ -2,17 +2,20 @@
 
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
-import { CheckCircle, Tag, X } from '@phosphor-icons/react';
+import { X } from '@phosphor-icons/react';
 import { SITE_CONFIG } from '@/src/config';
 import { useAuth } from './AuthProvider';
+import { Button } from './Button';
+import { LogoMark } from './Logo';
 
 const STORAGE_KEY = 'hbt_welcome_dismissed';
 
 export function WelcomeModal() {
   const pathname = usePathname();
-  const { user, loading } = useAuth();
+  const router = useRouter();
+  const { user, loading, logout } = useAuth();
   const [open, setOpen] = useState(false);
   const [showBenefitsModal, setShowBenefitsModal] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -42,6 +45,12 @@ export function WelcomeModal() {
       // ignore
     }
   }, []);
+
+  const handleSignOut = async () => {
+    await logout();
+    dismiss();
+    router.push('/');
+  };
 
   useEffect(() => {
     if (!open && !showBenefitsModal) return;
@@ -120,43 +129,34 @@ export function WelcomeModal() {
               <X weight="regular" className="w-5 h-5" />
             </button>
 
-            <div className="w-12 h-12 rounded-2xl bg-[#FFF8E1] border border-[#E6C79C] mx-auto mb-4 flex items-center justify-center">
-              <Tag weight="regular" className="w-6 h-6 text-[#1A1A1A]" />
+            <div className="mx-auto mb-4 flex items-center justify-center">
+              <LogoMark size={56} />
             </div>
 
             {showBenefitsModal ? (
-              <div className="text-left space-y-4">
-                <h2 id="welcome-modal-title" className="text-xl font-bold text-[#1A1A1A] text-center">
-                  Member Benefits at {SITE_CONFIG.brandName}
+              <div className="space-y-5">
+                <h2 id="welcome-modal-title" className="text-2xl font-bold text-[#1A1A1A]">
+                  Member prices
                 </h2>
-                <ul className="space-y-2.5 text-sm text-[#374151]">
-                  {[
-                    `Instant access to book stays at ${SITE_CONFIG.propertyName}, Mankulam`,
-                    'Track UPI payment status & downloadable GST invoices from /dashboard',
-                    'Manage reservations, check-in details, and support in one place',
-                    'Direct phone & WhatsApp access to 9498497100',
-                  ].map((item) => (
-                    <li key={item} className="flex items-start gap-2.5">
-                      <CheckCircle weight="regular" className="w-4 h-4 text-[#168A4A] shrink-0 mt-0.5" />
-                      <span>{item}</span>
-                    </li>
-                  ))}
-                </ul>
-                <div className="pt-2 flex flex-col gap-2.5">
-                  <Link
-                    href="/signin"
-                    onClick={dismiss}
-                    className="btn-primary-yellow w-full py-3 text-sm inline-flex items-center justify-center"
-                  >
-                    Sign in to continue
-                  </Link>
-                  <button
-                    type="button"
-                    onClick={() => setShowBenefitsModal(false)}
-                    className="text-xs text-[#6B7280] underline underline-offset-2 hover:text-[#1A1A1A] py-2 cursor-pointer"
-                  >
-                    Back
-                  </button>
+
+                <div className="flex flex-col gap-2.5">
+                  {user ? (
+                    <Button variant="primary" onClick={handleSignOut} className="w-full">
+                      Sign out
+                    </Button>
+                  ) : (
+                    <Link
+                      href="/signin"
+                      onClick={dismiss}
+                      className="btn-primary-yellow w-full px-6 py-3 text-base inline-flex items-center justify-center"
+                    >
+                      Sign in
+                    </Link>
+                  )}
+
+                  <Button variant="secondary" onClick={dismiss} className="w-full">
+                    Close
+                  </Button>
                 </div>
               </div>
             ) : (
@@ -165,24 +165,30 @@ export function WelcomeModal() {
                   Welcome to {SITE_CONFIG.brandName}
                 </h2>
                 <p className="mt-2.5 text-sm sm:text-base text-[#374151] leading-relaxed">
-                  Book your stay directly at {SITE_CONFIG.propertyName} in Mankulam, Munnar and access GST invoices anytime.
+                  Sign in to see member-only rates and book direct stays at {SITE_CONFIG.propertyName} in Mankulam, Munnar.
                 </p>
 
                 <div className="mt-6 flex flex-col gap-3">
-                  <Link
-                    href="/signin"
-                    onClick={dismiss}
-                    className="btn-primary-yellow w-full px-6 py-3 text-base inline-flex items-center justify-center"
-                  >
-                    Sign in
-                  </Link>
+                  {user ? (
+                    <Button variant="primary" onClick={handleSignOut} className="w-full">
+                      Sign out
+                    </Button>
+                  ) : (
+                    <Link
+                      href="/signin"
+                      onClick={dismiss}
+                      className="btn-primary-yellow w-full px-6 py-3 text-base inline-flex items-center justify-center"
+                    >
+                      Sign in
+                    </Link>
+                  )}
 
                   <button
                     type="button"
                     onClick={() => setShowBenefitsModal(true)}
-                    className="btn-secondary-outline w-full px-6 py-3 text-sm inline-flex items-center justify-center cursor-pointer"
+                    className="text-sm text-[#374151] underline underline-offset-4 hover:text-[#1A1A1A] py-2 cursor-pointer min-h-[44px]"
                   >
-                    Learn more
+                    Learn more about member benefits
                   </button>
                 </div>
               </div>

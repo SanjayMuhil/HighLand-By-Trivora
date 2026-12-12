@@ -2,14 +2,22 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { Calendar, MapPin, Users } from '@phosphor-icons/react';
+import { Bed, Calendar, Users } from '@phosphor-icons/react';
 import { SITE_CONFIG } from '@/src/config';
+import { HIGHLAND_ROOMS } from '@/src/data/rooms';
+import { api, subscribeDemoStoreChange } from '@/src/lib/api';
 import { defaultStay, formatRangeDisplay } from '@/src/utils/dateAndPrice';
 import { usePrefersReducedMotion } from '@/src/utils/usePrefersReducedMotion';
 import { RoomSearchTravelerConfig } from '@/lib/types';
+import { Button } from './Button';
 import { CalendarRangePicker } from './CalendarRangePicker';
 import { SafeImage } from './SafeImage';
 import { TravelersPopover } from './TravelersPopover';
+
+interface RoomSelectOption {
+  id: string;
+  name: string;
+}
 
 export function HeroSearch({
   initialCheckIn,
@@ -23,12 +31,24 @@ export function HeroSearch({
   const slides = SITE_CONFIG.heroMedia.slideshow;
   const [slideIdx, setSlideIdx] = useState(0);
 
-  const [where, setWhere] = useState<string>(SITE_CONFIG.locationLabel);
-  const [showSuggestions, setShowSuggestions] = useState(false);
-
   const [checkIn, setCheckIn] = useState(initialCheckIn || '');
   const [checkOut, setCheckOut] = useState(initialCheckOut || '');
   const [calendarOpen, setCalendarOpen] = useState(false);
+
+  const [rooms, setRooms] = useState<RoomSearchTravelerConfig[]>([
+    { adults: 2, childrenAges: [] },
+  ]);
+  const [travelersOpen, setTravelersOpen] = useState(false);
+
+  const [roomOptions, setRoomOptions] = useState<RoomSelectOption[]>(() =>
+    HIGHLAND_ROOMS.map((r) => ({ id: r.id, name: r.name }))
+  );
+  const [selectedRoomType, setSelectedRoomType] = useState<string>('');
+
+  const searchBoxRef = useRef<HTMLDivElement>(null);
+  const mobileSheetRef = useRef<HTMLDivElement>(null);
+  const datesPopupRef = useRef<HTMLDivElement>(null);
+  const travelersPopupRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!initialCheckIn || !initialCheckOut) {
@@ -41,14 +61,27 @@ export function HeroSearch({
     }
   }, [initialCheckIn, initialCheckOut]);
 
-  const [rooms, setRooms] = useState<RoomSearchTravelerConfig[]>([
-    { adults: 2, childrenAges: [] },
-  ]);
-  const [travelersOpen, setTravelersOpen] = useState(false);
+  useEffect(() => {
+    let active = true;
+    const loadRooms = () => {
+      api.rooms
+        .getPropertyDetails({ slug: SITE_CONFIG.propertySlug })
+        .then((res) => {
+          if (active && res.rooms.length > 0) {
+            setRoomOptions(res.rooms.map((r) => ({ id: r.id, name: r.name })));
+          }
+        })
+        .catch(() => {});
+    };
+    const timer = setTimeout(loadRooms, 0);
+    const unsub = subscribeDemoStoreChange(loadRooms);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      unsub();
+    };
+  }, []);
 
-  const searchBoxRef = useRef<HTMLDivElement>(null);
-
-  // Slow crossfade slideshow of folder images starting on IMG_1504.JPG unless reduced motion is requested
   useEffect(() => {
     if (prefersReducedMotion || slides.length <= 1) return;
     const timer = setInterval(() => {
@@ -59,141 +92,117 @@ export function HeroSearch({
 
   useEffect(() => {
     const onOutside = (e: MouseEvent) => {
-      if (searchBoxRef.current && !searchBoxRef.current.contains(e.target as Node)) {
-        setShowSuggestions(false);
+      const target = e.target as Node;
+      const inBox = searchBoxRef.current?.contains(target);
+      const inMobileSheet = mobileSheetRef.current?.contains(target);
+      if (!inBox && !inMobileSheet) {
+        setCalendarOpen(false);
+        setTravelersOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
         setCalendarOpen(false);
         setTravelersOpen(false);
       }
     };
     document.addEventListener('mousedown', onOutside);
-    return () => document.removeEventListener('mousedown', onOutside);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onOutside);
+      document.removeEventListener('keydown', onKeyDown);
+    };
   }, []);
+
+  // Scroll popup smoothly into full view on desktop/tablet when opened
+  useEffect(() => {
+    const targetEl = calendarOpen
+      ? datesPopupRef.current
+      : travelersOpen
+      ? travelersPopupRef.current
+      : null;
+    if (!targetEl) return;
+    const timer = setTimeout(() => {
+      targetEl.scrollIntoView({
+        behavior: prefersReducedMotion ? 'auto' : 'smooth',
+        block: 'center',
+      });
+    }, 40);
+    return () => clearTimeout(timer);
+  }, [calendarOpen, travelersOpen, prefersReducedMotion]);
 
   const totalAdults = rooms.reduce((s, r) => s + r.adults, 0);
   const totalChildren = rooms.reduce((s, r) => s + r.childrenAges.length, 0);
   const totalTravelers = totalAdults + totalChildren;
-  const travelersLabel = `${totalTravelers} ${totalTravelers === 1 ? 'traveler' : 'travelers'}, ${rooms.length} ${rooms.length === 1 ? 'room' : 'rooms'}`;
+  const travelersLabel = `${totalTravelers} ${totalTravelers === 1 ? 'traveler' : 'travelers'}, ${
+    rooms.length
+  } ${rooms.length === 1 ? 'room' : 'rooms'}`;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const fallback = defaultStay();
-    const safeIn = checkIn || fallback.checkIn;
-    const safeOut = checkOut > safeIn ? checkOut : fallback.checkOut;
+    const ci = checkIn || fallback.checkIn;
+    const co = checkOut > ci ? checkOut : fallback.checkOut;
+
     const params = new URLSearchParams();
-    if (where.trim()) params.set('where', where.trim());
-    params.set('checkIn', safeIn);
-    params.set('checkOut', safeOut);
+    params.set('checkIn', ci);
+    params.set('checkOut', co);
     params.set('adults', String(totalAdults));
     params.set('children', String(totalChildren));
     params.set('rooms', String(rooms.length));
-    router.push(`/properties/${SITE_CONFIG.propertySlug}?${params.toString()}#Rooms`);
-  };
+    if (selectedRoomType) {
+      params.set('roomType', selectedRoomType);
+    }
 
-  const activeSlide = prefersReducedMotion ? SITE_CONFIG.heroMedia.posterUrl : slides[slideIdx] || SITE_CONFIG.heroMedia.posterUrl;
+    router.push(`/properties/${SITE_CONFIG.propertySlug}?${params.toString()}`);
+  };
 
   return (
     <section
-      aria-label={`Search stays at ${SITE_CONFIG.propertyName}, ${SITE_CONFIG.city}`}
-      className="hero-section relative w-full h-[calc(100svh-var(--nav-h))] min-h-[560px] flex items-center justify-center py-6 sm:py-8 md:py-10 px-4 md:px-6 overflow-hidden"
+      aria-label="Search stays at HIGHLAND, Munnar"
+      className="relative w-full min-h-[calc(100svh-var(--nav-h))] flex items-center justify-center bg-[#1F2937] overflow-x-clip py-8 md:py-10"
     >
-      {/* Background Photo / Slow Slideshow starting with IMG_1504.JPG */}
-      <div className="absolute inset-0 overflow-hidden bg-[#1A1A1A]">
-        {slides.map((src, idx) => {
-          const isVisible = prefersReducedMotion
-            ? src === SITE_CONFIG.heroMedia.posterUrl
-            : src === activeSlide || (idx === 0 && slideIdx === 0);
-          return (
-            <div
-              key={src}
-              className={`absolute inset-0 transition-opacity duration-1000 ${
-                isVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'
-              }`}
-            >
-              <SafeImage
-                src={src}
-                alt={SITE_CONFIG.heroMedia.posterAlt}
-                fallbackTitle={SITE_CONFIG.propertyName}
-                fill
-                priority={idx === 0}
-                sizes="100vw"
-                className="object-cover"
-              />
-            </div>
-          );
-        })}
-        <div className="absolute inset-0 bg-black/45" />
+      {/* Background slideshow from /public/images */}
+      <div className="absolute inset-0">
+        {slides.map((src, i) => (
+          <SafeImage
+            key={src}
+            src={src}
+            alt={SITE_CONFIG.heroMedia.posterAlt}
+            fallbackTitle={SITE_CONFIG.hotelName}
+            fill
+            priority={i === 0}
+            sizes="100vw"
+            className={`object-cover object-center transition-opacity duration-1000 ${
+              i === slideIdx ? 'opacity-100' : 'opacity-0'
+            }`}
+          />
+        ))}
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-b from-black/50 via-black/40 to-black/55"
+        />
       </div>
 
-      {/* Centered Headline + White Rounded Search Card */}
-      <div ref={searchBoxRef} className="relative z-20 w-full max-w-[980px] mx-auto">
-        <div className="text-center text-white max-w-3xl mx-auto mb-8">
-          <h1 className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight leading-tight">
-            Book your stay in the hills
-          </h1>
-          <p className="mt-3 text-base sm:text-lg text-white/95">
-            {SITE_CONFIG.propertyName} — {SITE_CONFIG.locationLabel}. Hosted by {SITE_CONFIG.brandName}.
-          </p>
-        </div>
+      {/* Centered content + Search card */}
+      <div
+        ref={searchBoxRef}
+        className="relative z-20 w-full max-w-[1040px] mx-auto px-4 md:px-6 text-center"
+      >
+        <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold text-white tracking-tight drop-shadow-sm">
+          Book your stay in the hills
+        </h1>
+        <p className="mt-2.5 text-sm sm:text-base md:text-lg text-white/95 max-w-2xl mx-auto">
+          HighLand — Mankulam, Munnar, Kerala. Hosted by Trivora.
+        </p>
 
         <form
           onSubmit={handleSubmit}
-          className="bg-white rounded-[20px] shadow-2xl border border-[#E5E7EB] p-5"
+          className="mt-6 sm:mt-8 bg-white rounded-[20px] shadow-[0_20px_60px_rgba(0,0,0,0.28)] border border-[#E5E7EB] p-3.5 sm:p-5 text-left"
         >
           <div className="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
-            {/* 1. Where to? */}
+            {/* 1. Dates */}
             <div className="relative md:col-span-4">
-              <label
-                htmlFor="hero-where-to"
-                className="block text-[11px] font-bold uppercase tracking-wide text-[#6B7280] mb-1 px-1"
-              >
-                Where to?
-              </label>
-              <div className="relative flex items-center">
-                <MapPin
-                  weight="regular"
-                  className="w-4 h-4 text-[#168A4A] absolute left-3.5 pointer-events-none"
-                />
-                <input
-                  suppressHydrationWarning
-                  id="hero-where-to"
-                  type="text"
-                  value={where}
-                  onFocus={() => {
-                    setShowSuggestions(true);
-                    setCalendarOpen(false);
-                    setTravelersOpen(false);
-                  }}
-                  onChange={(e) => {
-                    setWhere(e.target.value);
-                    setShowSuggestions(true);
-                  }}
-                  placeholder={SITE_CONFIG.locationLabel}
-                  className="w-full min-h-[46px] pl-10 pr-4 py-2 rounded-2xl border border-[#D1D5DB] text-sm font-medium text-[#1A1A1A] placeholder:text-[#9CA3AF]"
-                />
-              </div>
-
-              {showSuggestions && (
-                <div className="absolute left-0 right-0 mt-2 bg-white border border-[#E5E7EB] rounded-2xl shadow-xl py-1.5 z-40">
-                  {SITE_CONFIG.destinationSuggestions.map((suggestion) => (
-                    <button
-                      key={suggestion}
-                      type="button"
-                      onClick={() => {
-                        setWhere(suggestion);
-                        setShowSuggestions(false);
-                      }}
-                      className="w-full text-left px-4 py-2.5 min-h-[44px] text-sm text-[#1A1A1A] hover:bg-[#F9FAFB] flex items-center gap-2.5 cursor-pointer"
-                    >
-                      <MapPin weight="regular" className="w-4 h-4 text-[#168A4A] shrink-0" />
-                      <span>{suggestion}</span>
-                    </button>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* 2. Dates */}
-            <div className="relative md:col-span-3">
               <span className="block text-[11px] font-bold uppercase tracking-wide text-[#6B7280] mb-1 px-1">
                 Dates
               </span>
@@ -201,7 +210,6 @@ export function HeroSearch({
                 type="button"
                 onClick={() => {
                   setCalendarOpen((o) => !o);
-                  setShowSuggestions(false);
                   setTravelersOpen(false);
                 }}
                 aria-expanded={calendarOpen}
@@ -215,8 +223,12 @@ export function HeroSearch({
                 </span>
               </button>
 
+              {/* Desktop inline centered popup */}
               {calendarOpen && (
-                <div className="absolute left-0 md:-left-20 mt-2 z-50 w-[min(92vw,620px)]">
+                <div
+                  ref={datesPopupRef}
+                  className="hidden md:block absolute left-1/2 -translate-x-1/2 mt-2 z-50 w-[min(92vw,620px)]"
+                >
                   <CalendarRangePicker
                     checkIn={checkIn || defaultStay().checkIn}
                     checkOut={checkOut || defaultStay().checkOut}
@@ -230,7 +242,7 @@ export function HeroSearch({
               )}
             </div>
 
-            {/* 3. Travelers */}
+            {/* 2. Travelers */}
             <div className="relative md:col-span-3">
               <span className="block text-[11px] font-bold uppercase tracking-wide text-[#6B7280] mb-1 px-1">
                 Travelers
@@ -239,7 +251,6 @@ export function HeroSearch({
                 type="button"
                 onClick={() => {
                   setTravelersOpen((o) => !o);
-                  setShowSuggestions(false);
                   setCalendarOpen(false);
                 }}
                 aria-expanded={travelersOpen}
@@ -251,8 +262,12 @@ export function HeroSearch({
                 </span>
               </button>
 
+              {/* Desktop inline centered popup */}
               {travelersOpen && (
-                <div className="absolute right-0 mt-2 z-50 w-[min(90vw,360px)]">
+                <div
+                  ref={travelersPopupRef}
+                  className="hidden md:block absolute left-1/2 -translate-x-1/2 mt-2 z-50"
+                >
                   <TravelersPopover
                     rooms={rooms}
                     onChange={setRooms}
@@ -262,18 +277,89 @@ export function HeroSearch({
               )}
             </div>
 
+            {/* 3. Room Type */}
+            <div className="relative md:col-span-3">
+              <label
+                htmlFor="hero-room-type"
+                className="block text-[11px] font-bold uppercase tracking-wide text-[#6B7280] mb-1 px-1"
+              >
+                Room Type
+              </label>
+              <div className="relative flex items-center">
+                <Bed
+                  weight="regular"
+                  className="w-4 h-4 text-[#168A4A] absolute left-3.5 pointer-events-none"
+                />
+                <select
+                  suppressHydrationWarning
+                  id="hero-room-type"
+                  value={selectedRoomType}
+                  onChange={(e) => setSelectedRoomType(e.target.value)}
+                  className="w-full min-h-[46px] pl-10 pr-3 rounded-2xl border border-[#D1D5DB] text-sm font-medium text-[#1A1A1A] bg-white focus:outline-none focus:ring-2 focus:ring-[#FFC83D]"
+                >
+                  <option value="">All rooms</option>
+                  {roomOptions.map((rm) => (
+                    <option key={rm.id} value={rm.id}>
+                      {rm.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
             {/* 4. Search CTA */}
             <div className="md:col-span-2">
-              <button
-                type="submit"
-                className="btn-primary-yellow w-full min-h-[46px] px-5 text-sm font-bold cursor-pointer"
-              >
+              <Button type="submit" className="w-full min-h-[46px]">
                 Search
-              </button>
+              </Button>
             </div>
           </div>
         </form>
       </div>
+
+      {/* Mobile Bottom Sheet for Dates */}
+      {calendarOpen && (
+        <div
+          className="md:hidden fixed inset-0 z-[75] flex items-end justify-center bg-black/50 p-3"
+          onClick={() => setCalendarOpen(false)}
+        >
+          <div
+            ref={mobileSheetRef}
+            className="w-full max-w-md max-h-[85dvh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <CalendarRangePicker
+              checkIn={checkIn || defaultStay().checkIn}
+              checkOut={checkOut || defaultStay().checkOut}
+              onChange={(ci, co) => {
+                setCheckIn(ci);
+                setCheckOut(co);
+              }}
+              onClose={() => setCalendarOpen(false)}
+            />
+          </div>
+        </div>
+      )}
+
+      {/* Mobile Bottom Sheet for Travelers */}
+      {travelersOpen && (
+        <div
+          className="md:hidden fixed inset-0 z-[75] flex items-end justify-center bg-black/50 p-3"
+          onClick={() => setTravelersOpen(false)}
+        >
+          <div
+            ref={mobileSheetRef}
+            className="w-full max-w-md max-h-[85dvh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <TravelersPopover
+              rooms={rooms}
+              onChange={setRooms}
+              onClose={() => setTravelersOpen(false)}
+            />
+          </div>
+        </div>
+      )}
     </section>
   );
 }

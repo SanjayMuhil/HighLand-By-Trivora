@@ -16,7 +16,7 @@ import {
 import { SITE_CONFIG } from '@/src/config';
 import { TopRoomCardItem } from '@/src/data/rooms';
 import { formatInrPerNight } from '@/src/utils/dateAndPrice';
-import { getWishlistSlugs, toggleWishlistSlug } from '@/src/utils/localState';
+import { api, subscribeDemoStoreChange } from '@/src/lib/api';
 import { SafeImage } from './SafeImage';
 
 export function RoomCard({ room }: { room: TopRoomCardItem }) {
@@ -24,19 +24,35 @@ export function RoomCard({ room }: { room: TopRoomCardItem }) {
   const [popping, setPopping] = useState(false);
 
   useEffect(() => {
-    const sync = () => setWishlisted(getWishlistSlugs().includes(room.slug));
-    sync();
-    window.addEventListener('hbt-storage-change', sync);
-    return () => window.removeEventListener('hbt-storage-change', sync);
+    let active = true;
+    const sync = () => {
+      api.saved
+        .list()
+        .then((res) => {
+          if (active) setWishlisted(res.slugs.includes(room.slug));
+        })
+        .catch(() => {});
+    };
+    const timer = setTimeout(sync, 0);
+    const unsub = subscribeDemoStoreChange(sync);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      unsub();
+    };
   }, [room.slug]);
 
-  const handleToggleHeart = (e: React.MouseEvent) => {
+  const handleToggleHeart = async (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    const next = toggleWishlistSlug(room.slug);
-    setWishlisted(next);
-    setPopping(true);
-    setTimeout(() => setPopping(false), 300);
+    try {
+      const res = await api.saved.toggle(room.slug);
+      setWishlisted(res.saved);
+      setPopping(true);
+      setTimeout(() => setPopping(false), 300);
+    } catch {
+      // Ignore transient errors
+    }
   };
 
   const whatsappText = encodeURIComponent(

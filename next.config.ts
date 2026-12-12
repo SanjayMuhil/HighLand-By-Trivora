@@ -9,6 +9,25 @@ const nextConfig: NextConfig = {
   images: {
     formats: ["image/avif", "image/webp"],
   },
+  async redirects() {
+    return [
+      {
+        source: "/properties/high-guesthouse",
+        destination: "/properties/highland",
+        permanent: true,
+      },
+      {
+        source: "/company/how-to-reach",
+        destination: "/company/contact",
+        permanent: true,
+      },
+      {
+        source: "/company/nearby-places",
+        destination: "/company/contact",
+        permanent: true,
+      },
+    ];
+  },
   turbopack: {
     rules: {
       "*.css": {

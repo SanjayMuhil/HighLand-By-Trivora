@@ -61,7 +61,7 @@ export const HERO_MEDIA = {
   /** No .mp4/.webm video present in /public/images; crossfade slideshow starts on IMG_1504.JPG. */
   videoUrl: null as string | null,
   posterUrl: '/images/IMG_1504.JPG',
-  posterAlt: 'HIGH GUESTHOUSE misty hills and property courtyard in Mankulam, Munnar',
+  posterAlt: 'HIGHLAND misty hills and property courtyard in Mankulam, Munnar',
   slideshow: [
     '/images/IMG_1504.JPG',
     '/images/IMG_1506.JPG',
@@ -116,17 +116,17 @@ export const ROOM_IMAGE_SETS: Record<string, string[]> = {
 };
 
 export const PROPERTY_GALLERY_IMAGES: Array<{ url: string; alt: string; category: string }> = [
-  { url: '/images/IMG_1504.JPG', alt: 'HIGH GUESTHOUSE exterior view, Munnar', category: 'Exterior' },
-  { url: '/images/IMG_1008.jpg', alt: 'HIGH GUESTHOUSE Standard Garden View room, Munnar', category: 'Rooms' },
-  { url: '/images/IMG_1276.JPG', alt: 'HIGH GUESTHOUSE Superior Garden View room, Munnar', category: 'Rooms' },
-  { url: '/images/IMG_1324.JPG', alt: 'HIGH GUESTHOUSE Deluxe room interior, Munnar', category: 'Rooms' },
-  { url: '/images/IMG_1417.JPG', alt: 'HIGH GUESTHOUSE Club King Bed room, Munnar', category: 'Rooms' },
-  { url: '/images/IMG_1466.JPG', alt: 'HIGH GUESTHOUSE Superior Mountain View room, Munnar', category: 'Rooms' },
-  { url: '/images/IMG_1506.JPG', alt: 'HIGH GUESTHOUSE hill surroundings, Mankulam', category: 'Exterior' },
-  { url: '/images/IMG_1520.JPG', alt: 'HIGH GUESTHOUSE dining & restaurant area, Munnar', category: 'Dining' },
-  { url: '/images/IMG_1528.JPG', alt: 'HIGH GUESTHOUSE mountain mist vista, Munnar', category: 'Views' },
-  { url: '/images/IMG_1558.JPG', alt: 'HIGH GUESTHOUSE garden pathway, Munnar', category: 'Garden' },
-  { url: '/images/IMG_1564.JPG', alt: 'HIGH GUESTHOUSE estate grounds, Mankulam', category: 'Exterior' },
+  { url: '/images/IMG_1504.JPG', alt: 'HIGHLAND exterior view, Munnar', category: 'Exterior' },
+  { url: '/images/IMG_1008.jpg', alt: 'HIGHLAND Standard Garden View room, Munnar', category: 'Rooms' },
+  { url: '/images/IMG_1276.JPG', alt: 'HIGHLAND Superior Garden View room, Munnar', category: 'Rooms' },
+  { url: '/images/IMG_1324.JPG', alt: 'HIGHLAND Deluxe room interior, Munnar', category: 'Rooms' },
+  { url: '/images/IMG_1417.JPG', alt: 'HIGHLAND Club King Bed room, Munnar', category: 'Rooms' },
+  { url: '/images/IMG_1466.JPG', alt: 'HIGHLAND Superior Mountain View room, Munnar', category: 'Rooms' },
+  { url: '/images/IMG_1506.JPG', alt: 'HIGHLAND hill surroundings, Mankulam', category: 'Exterior' },
+  { url: '/images/IMG_1520.JPG', alt: 'HIGHLAND dining & restaurant area, Munnar', category: 'Dining' },
+  { url: '/images/IMG_1528.JPG', alt: 'HIGHLAND mountain mist vista, Munnar', category: 'Views' },
+  { url: '/images/IMG_1558.JPG', alt: 'HIGHLAND garden pathway, Munnar', category: 'Garden' },
+  { url: '/images/IMG_1564.JPG', alt: 'HIGHLAND estate grounds, Mankulam', category: 'Exterior' },
   ...ALL_FOLDER_IMAGES.filter(
     (img) =>
       ![
@@ -144,7 +144,7 @@ export const PROPERTY_GALLERY_IMAGES: Array<{ url: string; alt: string; category
       ].includes(img)
   ).map((img, i) => ({
     url: img,
-    alt: `HIGH GUESTHOUSE Munnar stay photo ${i + 12}`,
+    alt: `HIGHLAND Munnar stay photo ${i + 12}`,
     category: i % 3 === 0 ? 'Rooms' : i % 3 === 1 ? 'Views' : 'Amenities',
   })),
 ];
@@ -152,11 +152,11 @@ export const PROPERTY_GALLERY_IMAGES: Array<{ url: string; alt: string; category
 export const SECTION_5_IMAGES = [
   {
     src: '/images/IMG_1555.JPG',
-    alt: 'HIGH GUESTHOUSE tea hills and farm stay grounds in Mankulam, Munnar',
+    alt: 'HIGHLAND tea hills and farm stay grounds in Mankulam, Munnar',
   },
   {
     src: '/images/IMG_1528.JPG',
-    alt: 'HIGH GUESTHOUSE scenic mountain view and cottages in Munnar',
+    alt: 'HIGHLAND scenic mountain view and cottages in Munnar',
   },
 ] as const;
 

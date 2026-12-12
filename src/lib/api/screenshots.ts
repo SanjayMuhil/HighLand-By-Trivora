@@ -118,3 +118,18 @@ export async function compressPaymentScreenshotFile(file: File, maxWidth = 1000)
 
   return canvas.toDataURL('image/jpeg', 0.8);
 }
+
+/**
+ * Compresses uploaded room gallery photos in the browser to <= 1600px JPEG
+ * so room photo uploads stay sharp while respecting browser storage limits.
+ */
+export async function compressRoomPhotoFile(file: File): Promise<string> {
+  return compressPaymentScreenshotFile(file, 1600);
+}
+
+/**
+ * Compresses uploaded review or issue photos in the browser to <= 1000px JPEG.
+ */
+export async function compressReviewPhotoFile(file: File): Promise<string> {
+  return compressPaymentScreenshotFile(file, 1000);
+}

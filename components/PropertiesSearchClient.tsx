@@ -88,7 +88,7 @@ export function PropertiesSearchClient({
             type="text"
             value={where}
             onChange={(e) => setWhere(e.target.value)}
-            placeholder="HIGH GUESTHOUSE, Mankulam, Munnar..."
+            placeholder="HIGHLAND, Mankulam, Munnar..."
             aria-label="Room or stay name"
             className="w-full min-h-[46px] pl-10 pr-4 rounded-2xl border border-[#D1D5DB] text-sm text-[#1A1A1A]"
           />

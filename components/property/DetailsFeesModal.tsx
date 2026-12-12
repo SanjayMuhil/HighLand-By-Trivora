@@ -105,7 +105,7 @@ export function DetailsFeesModal({
   if (!open) return null;
 
   return (
-    <div className="fixed inset-0 z-[75] flex items-center justify-center p-3 sm:p-6">
+    <div className="fixed inset-0 z-[75] flex items-center justify-center md:p-6">
       <div onClick={onClose} className="fixed inset-0 bg-black/50" />
 
       <div
@@ -113,14 +113,14 @@ export function DetailsFeesModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="details-modal-title"
-        className="relative z-10 w-full max-w-3xl max-h-[90vh] bg-white rounded-[20px] shadow-2xl border border-[#E5E7EB] flex flex-col overflow-hidden"
+        className="relative z-10 w-screen h-[100dvh] md:w-[min(1100px,94vw)] md:h-auto md:max-h-[90vh] bg-white rounded-none md:rounded-[20px] shadow-2xl border border-[#E5E7EB] flex flex-col overflow-hidden"
       >
-        <div className="relative px-4 sm:px-6 pt-3 pb-0 border-b border-[#E5E7EB]">
+        <div className="sticky top-0 z-10 bg-white px-4 sm:px-6 pt-3 pb-0 border-b border-[#E5E7EB]">
           <button
             type="button"
             onClick={onClose}
             aria-label="Close details modal"
-            className="absolute top-2.5 left-3 w-11 h-11 rounded-full inline-flex items-center justify-center text-[#1A1A1A] hover:bg-[#F3F4F6] cursor-pointer"
+            className="absolute top-2.5 right-3 md:left-3 md:right-auto w-11 h-11 rounded-full inline-flex items-center justify-center text-[#1A1A1A] hover:bg-[#F3F4F6] cursor-pointer"
           >
             <X weight="regular" className="w-5 h-5" />
           </button>
@@ -149,26 +149,26 @@ export function DetailsFeesModal({
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-5 sm:p-7 space-y-6">
-          <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1">
+        <div className="flex-1 overflow-y-auto p-5 sm:p-8 space-y-7">
+          <div className="flex gap-3.5 overflow-x-auto no-scrollbar pb-1">
             {DETAILS_MODAL_PHOTO_CARDS.map((card) => (
               <div
                 key={card.label}
-                className="relative shrink-0 w-44 sm:w-48 h-28 rounded-2xl overflow-hidden bg-[#F3F4F6]"
+                className="relative shrink-0 w-[220px] sm:w-[240px] h-[160px] sm:h-[170px] rounded-2xl overflow-hidden bg-[#F3F4F6]"
               >
                 <SafeImage
                   src={card.image}
                   alt={`${property.propertyName} ${card.label}, Munnar`}
                   fallbackTitle={card.label}
                   fill
-                  sizes="192px"
+                  sizes="240px"
                   className="object-cover"
                 />
-                <div className="absolute inset-x-0 bottom-0 h-12 bg-black/60" />
-                <span className="absolute bottom-2.5 left-3 text-xs font-bold text-white">
+                <div className="absolute inset-x-0 bottom-0 h-14 bg-black/60" />
+                <span className="absolute bottom-3 left-3.5 text-sm font-bold text-white">
                   {card.label}
                 </span>
-                <span className="absolute bottom-2.5 right-2.5 rounded-full bg-black/70 text-white text-[10px] font-semibold px-2 py-0.5">
+                <span className="absolute bottom-3 right-3 rounded-full bg-black/70 text-white text-xs font-semibold px-2.5 py-0.5">
                   {card.count}
                 </span>
               </div>
@@ -177,21 +177,21 @@ export function DetailsFeesModal({
 
           {tab === 'Amenities' && (
             <div className="space-y-5">
-              <h3 className="text-lg font-bold text-[#1A1A1A]">Facilities &amp; Amenities</h3>
+              <h3 className="text-xl font-bold text-[#1A1A1A]">Facilities &amp; Amenities</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {property.amenityGroups.map((group) => (
                   <div
                     key={group.groupTitle}
-                    className="rounded-2xl border border-[#E5E7EB] bg-[#FAFAFA] p-4 space-y-3"
+                    className="rounded-2xl border border-[#E5E7EB] bg-[#FAFAFA] p-5 space-y-3"
                   >
-                    <h4 className="text-sm font-bold text-[#1A1A1A]">{group.groupTitle}</h4>
-                    <div className="space-y-2.5">
+                    <h4 className="text-base font-bold text-[#1A1A1A]">{group.groupTitle}</h4>
+                    <div className="space-y-3">
                       {group.items.map((item) => (
                         <div key={item.name} className="flex items-start gap-2.5">
                           <GroupIcon icon={item.icon} />
                           <div>
-                            <p className="text-xs font-bold text-[#1A1A1A]">{item.name}</p>
-                            <p className="text-xs text-[#6B7280] mt-0.5 leading-relaxed">{item.detail}</p>
+                            <p className="text-sm font-bold text-[#1A1A1A]">{item.name}</p>
+                            <p className="text-sm text-[#6B7280] mt-0.5 leading-relaxed">{item.detail}</p>
                           </div>
                         </div>
                       ))}
@@ -203,8 +203,8 @@ export function DetailsFeesModal({
           )}
 
           {tab === 'Fees' && (
-            <div className="space-y-4 text-xs sm:text-sm text-[#374151]">
-              <h3 className="text-lg font-bold text-[#1A1A1A]">Policies, Taxes &amp; Fees</h3>
+            <div className="space-y-4 text-sm sm:text-base text-[#374151]">
+              <h3 className="text-xl font-bold text-[#1A1A1A]">Policies, Taxes &amp; Fees</h3>
               <div className="rounded-2xl border border-[#E5E7EB] bg-[#FAFAFA] p-4 space-y-2">
                 <p>
                   <strong>Check-in:</strong> {PROPERTY_POLICIES.checkIn}

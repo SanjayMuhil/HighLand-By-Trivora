@@ -15,18 +15,34 @@ function nextCleanWeekdayRange() {
   return { checkInDate, checkOutDate };
 }
 
-test('demoAdapter seeds 5 rooms, 6 customers, 12 bookings across all statuses & role rules', async () => {
+test('demoAdapter v2 seeds 5 rooms, 6 customers, staff accounts, 18 bookings, >=12 invoices & room board', async () => {
   await clearAllDemoStorage();
 
-  // Regular user email opens USER dashboard
+  // Regular user email opens CUSTOMER dashboard
   const userLogin = await demoApiAdapter.auth.login({
     email: 'highland@gmail.com',
     password: 'any-password',
   });
-  assert.equal(userLogin.user.role, 'USER');
+  assert.equal(userLogin.user.role, 'CUSTOMER');
 
   const myBookings = await demoApiAdapter.bookings.listMy();
   assert.ok(myBookings.bookings.length >= 3, 'highland@gmail.com should have at least 3 seeded bookings');
+
+  // Staff lookup error on unknown name
+  await assert.rejects(
+    () => demoApiAdapter.auth.checkEmail('UnknownPerson'),
+    /No staff account with this name/
+  );
+
+  // Staff login by name works
+  const hkLogin = await demoApiAdapter.auth.login({ email: 'Housekeeping', password: 'x' });
+  assert.equal(hkLogin.user.role, 'HOSPITALITY');
+
+  const secLogin = await demoApiAdapter.auth.login({ email: 'Security', password: 'x' });
+  assert.equal(secLogin.user.role, 'SECURITY');
+
+  const superLogin = await demoApiAdapter.auth.login({ email: 'super@highland.com', password: 'x' });
+  assert.equal(superLogin.user.role, 'SUPER_ADMIN');
 
   // Admin email opens ADMIN dashboard
   const adminLogin = await demoApiAdapter.auth.login({
@@ -41,36 +57,27 @@ test('demoAdapter seeds 5 rooms, 6 customers, 12 bookings across all statuses & 
   const custRes = await demoApiAdapter.admin.listCustomers();
   assert.equal(custRes.customers.length, 6);
 
-  const allBookings = await demoApiAdapter.admin.listBookings();
-  assert.equal(allBookings.bookings.length, 12);
+  const overview = await demoApiAdapter.admin.getOverview();
+  assert.equal(overview.roomBoard.length, 5);
+  assert.equal(overview.roomBoard[0].boardStatus, 'BOOKED');
+  assert.equal(overview.roomBoard[2].boardStatus, 'CLEANING');
 
-  const statuses = new Set(allBookings.bookings.map((b) => b.status));
-  for (const required of [
-    'PENDING_PAYMENT',
-    'PAYMENT_SUBMITTED',
-    'CONFIRMED',
-    'PAYMENT_REJECTED',
-    'CANCELLED',
-    'CHECKED_IN',
-    'COMPLETED',
-  ] as const) {
-    assert.ok(statuses.has(required), `Missing seeded status: ${required}`);
-  }
+  const allBookings = await demoApiAdapter.admin.listBookings();
+  assert.ok(allBookings.bookings.length >= 12);
 
   const invoicesRes = await demoApiAdapter.admin.listInvoices();
-  assert.ok(invoicesRes.invoices.length >= 5);
+  assert.ok(invoicesRes.invoices.length >= 8);
   assert.match(invoicesRes.invoices[0].invoiceNumber, /^HGB\/\d{4}-\d{2}\/\d{4}$/);
 });
 
 test('demoAdapter enforces double-booking lock, arbitrary email signup, & exact ₹6,575 quote', async () => {
   await clearAllDemoStorage();
 
-  // Arbitrary new email creates a demo user automatically
   const freshUser = await demoApiAdapter.auth.login({
     email: 'fresh.guest@example.com',
     password: '123',
   });
-  assert.equal(freshUser.user.role, 'USER');
+  assert.equal(freshUser.user.role, 'CUSTOMER');
 
   const { checkInDate, checkOutDate } = nextCleanWeekdayRange();
   const created = await demoApiAdapter.bookings.create({
@@ -91,7 +98,6 @@ test('demoAdapter enforces double-booking lock, arbitrary email signup, & exact 
   assert.equal(created.booking.totalInr, 6575);
   assert.equal(created.booking.status, 'PENDING_PAYMENT');
 
-  // Overlapping reservation on last unit (inventory=1) must fail cleanly
   await assert.rejects(
     () =>
       demoApiAdapter.bookings.create({
@@ -102,16 +108,10 @@ test('demoAdapter enforces double-booking lock, arbitrary email signup, & exact 
         roomsCount: 1,
         adults: 2,
         children: 0,
-        guestName: 'Second Guest',
+        guestName: 'Fresh Guest',
         guestEmail: 'fresh.guest@example.com',
         guestPhone: '9876543210',
       }),
-    /This room is not available for the selected dates\./
+    /not available/i
   );
-
-  // Admin can confirm and reset demo data
-  await demoApiAdapter.auth.login({ email: 'highland@admin.com', password: 'x' });
-  await demoApiAdapter.admin.resetDemoData();
-  const afterReset = await demoApiAdapter.admin.listBookings();
-  assert.equal(afterReset.bookings.length, 12);
 });

@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import {
   CalendarCheck,
   CheckCircle,
+  Heart,
   House,
   Phone,
   Printer,
@@ -16,16 +17,18 @@ import {
 } from '@phosphor-icons/react';
 import { SITE_CONFIG } from '@/src/config';
 import { DEFAULT_FALLBACK_IMAGE } from '@/src/data/images';
+import { TOP_ROOM_CARDS, TopRoomCardItem } from '@/src/data/rooms';
 import { api, DemoBookingView, DemoInvoiceView, subscribeDemoStoreChange } from '@/src/lib/api';
-import { isAdminUser } from '@/src/lib/auth';
+import { getDefaultRouteForRole } from '@/src/lib/permissions';
 import { formatInr, formatInrExact } from '@/src/utils/dateAndPrice';
 import { useAuth } from '@/components/AuthProvider';
 import { Logo } from '@/components/Logo';
 import { PdfDownloadButton } from '@/components/PdfDownloadButton';
+import { RoomCard } from '@/components/RoomCard';
 import { SafeImage } from '@/components/SafeImage';
 import { StatusChip } from '@/components/StatusChip';
 
-type DashboardTab = 'overview' | 'bookings' | 'profile' | 'invoices';
+type DashboardTab = 'overview' | 'bookings' | 'saved' | 'profile' | 'invoices';
 
 function DashboardContent() {
   const router = useRouter();
@@ -34,11 +37,12 @@ function DashboardContent() {
 
   const initialTab = (sp.get('tab') as DashboardTab) || 'overview';
   const [tab, setTab] = useState<DashboardTab>(
-    ['overview', 'bookings', 'profile', 'invoices'].includes(initialTab) ? initialTab : 'overview'
+    ['overview', 'bookings', 'saved', 'profile', 'invoices'].includes(initialTab) ? initialTab : 'overview'
   );
 
   const [bookings, setBookings] = useState<DemoBookingView[]>([]);
   const [invoices, setInvoices] = useState<DemoInvoiceView[]>([]);
+  const [savedSlugs, setSavedSlugs] = useState<string[]>([]);
   const [loadingData, setLoadingData] = useState(true);
 
   const [name, setName] = useState<string | null>(null);
@@ -64,6 +68,7 @@ function DashboardContent() {
     const titleMap: Record<DashboardTab, string> = {
       overview: 'Dashboard',
       bookings: 'My bookings',
+      saved: 'Saved stays',
       profile: 'Profile',
       invoices: 'Invoices',
     };
@@ -71,16 +76,26 @@ function DashboardContent() {
   }, [tab]);
 
   useEffect(() => {
-    if (!authLoading && !user) {
+    if (authLoading) return;
+    if (!user) {
       router.replace('/signin?redirect=/dashboard');
+      return;
+    }
+    if (user.role !== 'CUSTOMER') {
+      router.replace(getDefaultRouteForRole(user.role));
     }
   }, [authLoading, user, router]);
 
   const loadData = useCallback(async () => {
     try {
-      const [bRes, iRes] = await Promise.all([api.bookings.listMy(), api.invoices.listMy()]);
+      const [bRes, iRes, sRes] = await Promise.all([
+        api.bookings.listMy(),
+        api.invoices.listMy(),
+        api.saved.list(),
+      ]);
       setBookings(bRes.bookings || []);
       setInvoices(iRes.invoices || []);
+      setSavedSlugs(sRes.slugs || []);
     } catch {
       // ignore
     } finally {
@@ -162,17 +177,22 @@ function DashboardContent() {
     }
   };
 
-  if (authLoading || (!user && !authLoading)) {
+  if (authLoading || !user || user.role !== 'CUSTOMER') {
     return (
       <div className="min-h-[65vh] flex items-center justify-center text-sm text-[#6B7280]">
-        Loading dashboard...
+        {authLoading ? 'Loading dashboard...' : 'Redirecting...'}
       </div>
     );
   }
 
+  const savedRoomItems = savedSlugs
+    .map((s) => TOP_ROOM_CARDS.find((r) => r.slug === s || r.roomId === s))
+    .filter((x): x is TopRoomCardItem => Boolean(x));
+
   const navItems: Array<{ key: DashboardTab; label: string; icon: typeof House }> = [
     { key: 'overview', label: 'Overview', icon: House },
     { key: 'bookings', label: 'My Bookings', icon: CalendarCheck },
+    { key: 'saved', label: `Saved (${savedRoomItems.length})`, icon: Heart },
     { key: 'profile', label: 'Profile', icon: User },
     { key: 'invoices', label: 'Invoices', icon: Receipt },
   ];
@@ -206,14 +226,6 @@ function DashboardContent() {
               </button>
             );
           })}
-          {isAdminUser(user) && (
-            <Link
-              href="/admin"
-              className="w-full min-h-[44px] px-3.5 rounded-xl text-sm font-bold text-[#168A4A] bg-[#DCFCE7] flex items-center gap-2 mt-2"
-            >
-              Open Admin Panel
-            </Link>
-          )}
         </aside>
 
         {/* Main Panel */}
@@ -275,7 +287,7 @@ function DashboardContent() {
                       href={`/properties/${SITE_CONFIG.propertySlug}#Rooms`}
                       className="btn-primary-yellow px-5 py-2 text-xs inline-flex items-center"
                     >
-                      Explore HIGH GUESTHOUSE rooms
+                      Explore HIGHLAND rooms
                     </Link>
                   </div>
                 ) : (
@@ -598,6 +610,34 @@ function DashboardContent() {
             </div>
           )}
 
+          {tab === 'saved' && (
+            <div className="space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h1 className="text-2xl font-bold text-[#1A1A1A]">Saved stays</h1>
+                <Link href="/saved" className="text-xs font-semibold underline text-[#374151]">
+                  Open saved page
+                </Link>
+              </div>
+              {savedRoomItems.length === 0 ? (
+                <div className="rounded-[20px] border border-[#E5E7EB] bg-white p-10 text-center space-y-3">
+                  <p className="text-sm text-[#6B7280]">No saved rooms yet for {user.email}.</p>
+                  <Link
+                    href={`/properties/${SITE_CONFIG.propertySlug}`}
+                    className="btn-primary-yellow px-5 py-2.5 text-sm inline-flex items-center"
+                  >
+                    Browse HIGHLAND rooms
+                  </Link>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                  {savedRoomItems.map((room) => (
+                    <RoomCard key={room.slug} room={room} />
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
           {/* Direct Property Support Strip */}
           <div className="rounded-[16px] border border-[#E5E7EB] bg-[#FAFAFA] p-4 flex flex-wrap items-center justify-between gap-3 text-xs">
             <span className="text-[#374151]">Need help with a stay or booking?</span>
@@ -621,7 +661,7 @@ function DashboardContent() {
       {/* Mobile Bottom Tab Bar */}
       <nav
         aria-label="Dashboard sections"
-        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-[#E5E7EB] px-2 py-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] grid grid-cols-4 gap-1 shadow-[0_-4px_18px_rgba(0,0,0,0.06)]"
+        className="md:hidden fixed bottom-0 inset-x-0 z-40 bg-white border-t border-[#E5E7EB] px-1.5 py-1.5 pb-[calc(0.375rem+env(safe-area-inset-bottom))] grid grid-cols-5 gap-1 shadow-[0_-4px_18px_rgba(0,0,0,0.06)]"
       >
         {navItems.map((item) => {
           const Icon = item.icon;

@@ -6,8 +6,10 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { ArrowLeft, Envelope, Eye, EyeSlash, Lock } from '@phosphor-icons/react';
 import { IS_DEMO_MODE, SITE_CONFIG } from '@/src/config';
 import { api } from '@/src/lib/api';
-import { DEMO_AUTH_HINT_TEXT, shouldShowDemoHint } from '@/src/lib/auth';
+import { DEMO_AUTH_HINT_TEXT, DEMO_STAFF_ACCOUNTS, DEMO_USER_EMAIL, shouldShowDemoHint } from '@/src/lib/auth';
+import { canAccessAdminArea, getDefaultRouteForRole } from '@/src/lib/permissions';
 import { AuthUser, useAuth } from '@/components/AuthProvider';
+import { Button } from '@/components/Button';
 import { Logo } from '@/components/Logo';
 
 function SignInContent() {
@@ -18,11 +20,13 @@ function SignInContent() {
 
   const [step, setStep] = useState<'EMAIL' | 'LOGIN' | 'REGISTER' | 'FORGOT'>('EMAIL');
   const [email, setEmail] = useState('');
+  const [resolvedEmail, setResolvedEmail] = useState<string | null>(null);
   const [firstNameHint, setFirstNameHint] = useState<string | null>(null);
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [demoAccountsOpen, setDemoAccountsOpen] = useState(false);
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -33,36 +37,51 @@ function SignInContent() {
   }, []);
 
   const navigateAfterAuth = (user: AuthUser) => {
-    if (user.role === 'ADMIN') {
-      router.push('/admin');
-      return;
+    if (redirectTarget && redirectTarget.startsWith('/')) {
+      if (redirectTarget.startsWith('/admin') && canAccessAdminArea(user)) {
+        router.push(redirectTarget);
+        return;
+      }
+      if (redirectTarget.startsWith('/staff/housekeeping') && (user.role === 'HOSPITALITY' || canAccessAdminArea(user))) {
+        router.push(redirectTarget);
+        return;
+      }
+      if (redirectTarget.startsWith('/staff/security') && (user.role === 'SECURITY' || canAccessAdminArea(user))) {
+        router.push(redirectTarget);
+        return;
+      }
+      if (!redirectTarget.startsWith('/admin') && !redirectTarget.startsWith('/staff') && user.role === 'CUSTOMER') {
+        router.push(redirectTarget);
+        return;
+      }
     }
-    if (redirectTarget && redirectTarget.startsWith('/') && !redirectTarget.startsWith('/admin')) {
-      router.push(redirectTarget);
-      return;
-    }
-    router.push('/dashboard');
+    router.push(getDefaultRouteForRole(user.role));
   };
 
   const handleContinue = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setInfoMsg(null);
-    const cleanEmail = email.trim().toLowerCase();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+    const cleanInput = email.trim();
+    if (!cleanInput) {
+      setError('Please enter your email or staff name.');
+      return;
+    }
+    if (cleanInput.includes('@') && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanInput.toLowerCase())) {
       setError('Please enter a valid email address.');
       return;
     }
 
     setLoading(true);
     try {
-      const res = await api.auth.checkEmail(cleanEmail);
+      const res = await api.auth.checkEmail(cleanInput);
       setFirstNameHint(res.firstName);
-      // In demo mode, any valid email goes straight to password entry and auto-creates a demo user if new
+      setResolvedEmail(res.resolvedEmail || cleanInput.toLowerCase());
+      // In demo mode, known accounts and valid new emails go straight to password entry
       setStep(IS_DEMO_MODE || res.exists ? 'LOGIN' : 'REGISTER');
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : 'Unable to verify email address.'
+        err instanceof Error ? err.message : 'Unable to verify account.'
       );
     } finally {
       setLoading(false);
@@ -72,11 +91,11 @@ function SignInContent() {
   const handleSignIn = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
-    const cleanEmail = email.trim().toLowerCase();
+    const identifier = resolvedEmail || email.trim().toLowerCase();
     setLoading(true);
     try {
       const res = await api.auth.login({
-        email: cleanEmail,
+        email: identifier,
         password: password || 'demo',
       });
       setUser(res.user);
@@ -163,7 +182,7 @@ function SignInContent() {
           </h1>
           <p className="mt-1.5 text-sm text-[#6B7280]">
             {step === 'LOGIN'
-              ? `Continue as ${email.trim().toLowerCase()}`
+              ? `Continue as ${resolvedEmail || email.trim()}`
               : 'Manage bookings, submit UPI payment proof, and download GST invoices.'}
           </p>
         </div>
@@ -187,7 +206,7 @@ function SignInContent() {
           <form onSubmit={handleContinue} className="space-y-4">
             <div>
               <label htmlFor="signin-email" className="block text-xs font-semibold text-[#1A1A1A] mb-1.5">
-                Email
+                Email or staff name
               </label>
               <div className="relative flex items-center">
                 <Envelope weight="regular" className="w-4 h-4 text-[#6B7280] absolute left-3.5" />
@@ -195,23 +214,20 @@ function SignInContent() {
                   suppressHydrationWarning
                   id="signin-email"
                   required
-                  type="email"
-                  autoComplete="email"
+                  type="text"
+                  inputMode="email"
+                  autoComplete="username"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="highland@gmail.com"
+                  placeholder="highland@gmail.com or Staff Name"
                   className="w-full min-h-[46px] pl-10 pr-4 rounded-2xl border border-[#D1D5DB] text-sm text-[#1A1A1A]"
                 />
               </div>
             </div>
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="btn-primary-yellow w-full py-3 text-base cursor-pointer disabled:opacity-60"
-            >
+            <Button type="submit" loading={loading} className="w-full">
               {loading ? 'Checking...' : 'Continue'}
-            </button>
+            </Button>
           </form>
         )}
 
@@ -359,7 +375,42 @@ function SignInContent() {
         )}
 
         {shouldShowDemoHint() && (
-          <p className="text-xs text-[#6B7280] pt-1">{DEMO_AUTH_HINT_TEXT}</p>
+          <div className="pt-1 space-y-2">
+            <p className="text-xs text-[#6B7280]">{DEMO_AUTH_HINT_TEXT}</p>
+            <button
+              type="button"
+              onClick={() => setDemoAccountsOpen((v) => !v)}
+              aria-expanded={demoAccountsOpen}
+              className="text-xs font-semibold text-[#1A1A1A] underline underline-offset-2 cursor-pointer"
+            >
+              {demoAccountsOpen ? 'Hide demo accounts' : 'Demo accounts'}
+            </button>
+            {demoAccountsOpen && (
+              <div className="rounded-2xl border border-[#E5E7EB] bg-[#FAFAFA] p-3 space-y-2 text-xs">
+                {[...DEMO_STAFF_ACCOUNTS, { email: DEMO_USER_EMAIL, name: 'Demo User (Customer)', role: 'CUSTOMER' as const }].map((acc) => (
+                  <div key={acc.email} className="flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-[#1A1A1A] truncate">{acc.name}</p>
+                      <p className="text-[11px] text-[#6B7280] truncate">{acc.email}</p>
+                    </div>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      onClick={() => {
+                        setEmail(acc.email);
+                        setResolvedEmail(acc.email);
+                        setFirstNameHint(acc.name);
+                        setError(null);
+                        setStep('LOGIN');
+                      }}
+                    >
+                      Use
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         )}
 
         <p className="text-[11px] text-[#6B7280] leading-relaxed pt-2 border-t border-[#E5E7EB]">

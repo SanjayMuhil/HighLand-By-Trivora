@@ -3,6 +3,7 @@
 import React from 'react';
 import { Minus, Plus, Trash } from '@phosphor-icons/react';
 import { RoomSearchTravelerConfig } from '@/lib/types';
+import { Button } from './Button';
 
 interface TravelersPopoverProps {
   rooms: RoomSearchTravelerConfig[];
@@ -26,8 +27,8 @@ export function TravelersPopover({ rooms, onChange, onClose }: TravelersPopoverP
   };
 
   return (
-    <div className="bg-white border border-[#E5E7EB] rounded-2xl shadow-2xl p-4 sm:p-5 w-full max-w-sm space-y-4">
-      <div className="max-h-80 overflow-y-auto space-y-4 pr-1">
+    <div className="bg-white border border-[#E5E7EB] rounded-2xl shadow-2xl p-4 sm:p-5 w-full md:w-[360px] space-y-4">
+      <div className="max-h-[55dvh] overflow-y-auto md:max-h-none md:overflow-visible space-y-4 pr-1 md:pr-0">
         {rooms.map((room, idx) => (
           <div key={idx} className={idx > 0 ? 'pt-4 border-t border-[#F3F4F6]' : ''}>
             <div className="flex items-center justify-between mb-3">
@@ -148,13 +149,9 @@ export function TravelersPopover({ rooms, onChange, onClose }: TravelersPopoverP
           Add another room
         </button>
 
-        <button
-          type="button"
-          onClick={onClose}
-          className="btn-primary-yellow px-6 py-2.5 text-sm cursor-pointer"
-        >
+        <Button variant="primary" size="sm" onClick={onClose}>
           Done
-        </button>
+        </Button>
       </div>
     </div>
   );

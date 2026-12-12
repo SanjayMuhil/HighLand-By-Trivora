@@ -1,6 +1,6 @@
 import { SITE_CONFIG } from '../config';
 import { calculateGstQuote, ratingLabel, upcomingWeekend } from '../utils/dateAndPrice';
-import { HIGH_GUESTHOUSE_PROPERTY, HIGH_GUESTHOUSE_ROOMS } from './rooms';
+import { HIGHLAND_PROPERTY, HIGHLAND_ROOMS } from './rooms';
 
 export interface ComputedWeekendOffer {
   id: string;
@@ -34,7 +34,7 @@ export function getComputedWeekendDeals(
   const { checkIn, checkOut } = upcomingWeekend(referenceDate);
   const clampedPct = Math.max(0, Math.min(80, weekendDealPercent));
 
-  return HIGH_GUESTHOUSE_ROOMS.map((room) => {
+  return HIGHLAND_ROOMS.map((room) => {
     const plan = room.ratePlans[0]; // Breakfast included lowest nightly rate
     const quote = calculateGstQuote({
       nightlyRateInr: plan.weekendPrice,
@@ -66,9 +66,9 @@ export function getComputedWeekendDeals(
       title: `${room.name} — ${SITE_CONFIG.propertyName}`,
       subtitle: `${room.sizeLabel} • ${plan.name}`,
       location: SITE_CONFIG.locationLabel,
-      rating: HIGH_GUESTHOUSE_PROPERTY.rating,
-      reviewCount: HIGH_GUESTHOUSE_PROPERTY.reviewCount,
-      scoreLabel: ratingLabel(HIGH_GUESTHOUSE_PROPERTY.rating),
+      rating: HIGHLAND_PROPERTY.rating,
+      reviewCount: HIGHLAND_PROPERTY.reviewCount,
+      scoreLabel: ratingLabel(HIGHLAND_PROPERTY.rating),
       checkIn,
       checkOut,
       nights: quote.nights,

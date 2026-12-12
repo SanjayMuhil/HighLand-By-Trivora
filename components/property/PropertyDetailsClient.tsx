@@ -18,7 +18,6 @@ import {
   Clock,
   CreditCard,
   Heart,
-  Info,
   MapPin,
   Martini,
   PawPrint,
@@ -27,7 +26,6 @@ import {
   ShareNetwork,
   ShieldCheck,
   Snowflake,
-  Star,
   TrendDown,
   Users,
   WhatsappLogo,
@@ -38,7 +36,7 @@ import { SITE_CONFIG } from '@/src/config';
 import { PROPERTY_ACCESSIBILITY } from '@/src/data/accessibility';
 import { PROPERTY_POLICIES } from '@/src/data/policies';
 import { PropertyData, PropertyHighlight, RatePlanOption, RoomOption } from '@/src/data/rooms';
-import { api, subscribeDemoStoreChange } from '@/src/lib/api';
+import { api, DemoRoomAmenities, subscribeDemoStoreChange } from '@/src/lib/api';
 import {
   addDays,
   calculateGstQuote,
@@ -48,9 +46,10 @@ import {
   formatMonthDay,
   ratingLabel,
 } from '@/src/utils/dateAndPrice';
-import { getWishlistSlugs, toggleWishlistSlug } from '@/src/utils/localState';
 import { RoomSearchTravelerConfig } from '@/lib/types';
+import Link from 'next/link';
 import { useAuth } from '../AuthProvider';
+import { Button } from '../Button';
 import { CalendarRangePicker } from '../CalendarRangePicker';
 import { SafeImage } from '../SafeImage';
 import { TravelersPopover } from '../TravelersPopover';
@@ -143,6 +142,14 @@ function RoomPhotoSlider({ images, roomName }: { images: string[]; roomName: str
 interface LiveRoomAvailability {
   slug: string;
   id: string;
+  name: string;
+  description: string;
+  maxSleeps: number;
+  bathroomCount: number;
+  sizeLabel: string;
+  images: string[];
+  amenities: DemoRoomAmenities;
+  showOnWebsite: boolean;
   inventory: number;
   availableUnits: number;
   isBlocked: boolean;
@@ -164,6 +171,7 @@ export function PropertyDetailsClient({
   initialChildren,
   initialRooms,
   initialRatePlan,
+  initialRoomType,
 }: {
   property: PropertyData;
   initialCheckIn?: string;
@@ -172,12 +180,18 @@ export function PropertyDetailsClient({
   initialChildren: number;
   initialRooms: number;
   initialRatePlan?: string;
+  initialRoomType?: string;
 }) {
   const router = useRouter();
   const { user } = useAuth();
   const [checkIn, setCheckIn] = useState(initialCheckIn || '2026-12-07');
   const [checkOut, setCheckOut] = useState(initialCheckOut || '2026-12-13');
   const [datesReady, setDatesReady] = useState(Boolean(initialCheckIn && initialCheckOut));
+
+  // Always open Property Details at the top (PART 6.1)
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+  }, []);
 
   useEffect(() => {
     const t = setTimeout(() => {
@@ -203,14 +217,15 @@ export function PropertyDetailsClient({
   const [planFilter, setPlanFilter] = useState<'all' | 'breakfast' | 'room_only'>(
     initialRatePlan === 'room_only' || initialRatePlan === 'breakfast' ? initialRatePlan : 'all'
   );
-  const [infoTooltipOpen, setInfoTooltipOpen] = useState(false);
 
   const [activeTab, setActiveTab] = useState<string>('Overview');
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [galleryIndex, setGalleryIndex] = useState(0);
   const [detailsModalOpen, setDetailsModalOpen] = useState(false);
 
+  const saveTargetSlug = initialRoomType || property.slug;
   const [saved, setSaved] = useState(false);
+  const [saveToast, setSaveToast] = useState<'saved' | 'removed' | null>(null);
   const [shareToast, setShareToast] = useState(false);
 
   const [askInput, setAskInput] = useState('');
@@ -256,11 +271,34 @@ export function PropertyDetailsClient({
   }, [datesReady, property.slug, checkIn, safeCheckOut]);
 
   useEffect(() => {
-    const sync = () => setSaved(getWishlistSlugs().includes(property.slug));
-    sync();
-    window.addEventListener('hbt-storage-change', sync);
-    return () => window.removeEventListener('hbt-storage-change', sync);
-  }, [property.slug]);
+    let active = true;
+    const sync = () => {
+      api.saved
+        .list()
+        .then((res) => {
+          if (active) setSaved(res.slugs.includes(saveTargetSlug));
+        })
+        .catch(() => {});
+    };
+    const timer = setTimeout(sync, 0);
+    const unsub = subscribeDemoStoreChange(sync);
+    return () => {
+      active = false;
+      clearTimeout(timer);
+      unsub();
+    };
+  }, [saveTargetSlug]);
+
+  const handleToggleSave = async () => {
+    try {
+      const res = await api.saved.toggle(saveTargetSlug);
+      setSaved(res.saved);
+      setSaveToast(res.saved ? 'saved' : 'removed');
+      setTimeout(() => setSaveToast(null), 3200);
+    } catch {
+      // ignore transient
+    }
+  };
 
   useEffect(() => {
     const ids = TABS.map((t) => t.id);
@@ -418,7 +456,7 @@ export function PropertyDetailsClient({
             </button>
             <button
               type="button"
-              onClick={() => setSaved(toggleWishlistSlug(property.slug))}
+              onClick={handleToggleSave}
               aria-pressed={saved}
               className="min-h-[44px] px-4 rounded-full bg-white/95 hover:bg-white shadow-md text-xs sm:text-sm font-semibold text-[#1A1A1A] inline-flex items-center gap-1.5 cursor-pointer"
             >
@@ -490,39 +528,11 @@ export function PropertyDetailsClient({
         {/* 3. OVERVIEW */}
         <section id="Overview" className="scroll-mt-36 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           <div className="lg:col-span-8 space-y-6">
-            <div className="rounded-[16px] bg-[#FFF8E1] border border-[#E6C79C] p-5 sm:p-6">
-              <div className="flex items-center flex-wrap gap-2.5 mb-2.5">
-                <span className="rounded-full bg-[#FFC83D] text-[#1A1A1A] text-xs font-bold px-3 py-1">
-                  {property.badge}
-                </span>
-
-                <div className="inline-flex items-center gap-0.5" aria-label={`${property.starRating} star class`}>
-                  {Array.from({ length: property.starRating }, (_, i) => (
-                    <Star key={i} weight="regular" className="w-4 h-4 text-[#D97706]" />
-                  ))}
-                </div>
-
-                <div className="relative">
-                  <button
-                    type="button"
-                    onClick={() => setInfoTooltipOpen((v) => !v)}
-                    aria-label="Property class details"
-                    className="p-1 text-[#6B7280] hover:text-[#1A1A1A] cursor-pointer"
-                  >
-                    <Info weight="regular" className="w-4 h-4" />
-                  </button>
-                  {infoTooltipOpen && (
-                    <div className="absolute left-0 mt-1 w-64 rounded-xl bg-[#1A1A1A] text-white text-xs p-3 shadow-lg z-20">
-                      {property.propertyTypeLabel} with {property.roomCategoryLabel} rooms ({SITE_CONFIG.brandName})
-                    </div>
-                  )}
-                </div>
-              </div>
-
+            <div>
               <h1 className="text-2xl sm:text-3xl font-bold text-[#1A1A1A] leading-tight">
                 {property.propertyName}
               </h1>
-              <p className="text-xs sm:text-sm text-[#374151] mt-1">{property.address}</p>
+              <p className="text-sm text-[#6B7280] mt-1">{property.address}</p>
             </div>
 
             <div>
@@ -854,177 +864,204 @@ export function PropertyDetailsClient({
             </span>
           </div>
 
-          {/* Exact 5 Room Cards */}
+          {/* Room Cards (ordered with selected roomType first) */}
           <div className="space-y-6">
-            {property.roomTypes.map((room) => {
-              const live = liveAvailMap[room.slug];
-              const availableUnits = live ? live.availableUnits : room.inventory;
-              const isBlocked = live ? live.isBlocked : false;
-              const perRoomGuests = Math.ceil(totalTravelers / travelerRooms.length);
-              const fitsGuests = room.sleeps >= perRoomGuests;
-              const hasUnits = availableUnits >= travelerRooms.length && !isBlocked;
+            {[...property.roomTypes]
+              .filter((r) => {
+                const live = liveAvailMap[r.slug];
+                return live ? live.showOnWebsite !== false : true;
+              })
+              .sort((a, b) => {
+                if (!initialRoomType) return 0;
+                const aMatch = a.id === initialRoomType || a.slug === initialRoomType;
+                const bMatch = b.id === initialRoomType || b.slug === initialRoomType;
+                if (aMatch && !bMatch) return -1;
+                if (!aMatch && bMatch) return 1;
+                return 0;
+              })
+              .map((room) => {
+                const live = liveAvailMap[room.slug];
+                const isSelectedRoom = Boolean(
+                  initialRoomType && (room.id === initialRoomType || room.slug === initialRoomType)
+                );
+                const roomName = live?.name || room.name;
+                const roomDescription = live?.description || room.description;
+                const roomImages = live?.images?.length ? live.images : room.images;
+                const roomMaxSleeps = live?.maxSleeps || room.sleeps;
+                const roomBathrooms = live?.bathroomCount || room.bathroomCount || 1;
+                const roomSizeLabel = live?.sizeLabel || room.sizeLabel;
+                const roomAmenities = live?.amenities;
 
-              const mergedPlans = room.ratePlans
-                .map((rp) => {
-                  const liveRp = live?.ratePlans.find((lr) => lr.code === rp.code);
-                  return {
-                    ...rp,
-                    weekdayPrice: liveRp?.weekdayPriceInr ?? rp.weekdayPrice,
-                    weekendPrice: liveRp?.weekendPriceInr ?? rp.weekendPrice,
-                    originalPrice: liveRp?.originalPriceInr ?? rp.originalPrice,
-                    cancellationText: liveRp?.cancellationPolicy ?? rp.cancellationText,
-                  };
-                })
-                .filter((rp) => planFilter === 'all' || rp.code === planFilter);
+                const availableUnits = live ? live.availableUnits : room.inventory;
+                const isBlocked = live ? live.isBlocked : false;
+                const perRoomGuests = Math.ceil(totalTravelers / travelerRooms.length);
+                const fitsGuests = roomMaxSleeps >= perRoomGuests;
+                const hasUnits = availableUnits >= travelerRooms.length && !isBlocked;
 
-              return (
-                <article
-                  key={room.id}
-                  id={`room-${room.id}`}
-                  className="scroll-mt-36 rounded-[16px] border border-[#E6C79C] bg-white overflow-hidden transition-all duration-200 hover:shadow-md grid grid-cols-1 lg:grid-cols-12"
-                >
-                  <div className="lg:col-span-4 p-3 flex flex-col justify-between bg-[#FAFAFA]">
-                    <RoomPhotoSlider images={room.images} roomName={room.name} />
-                    <div className="mt-2.5 px-1 space-y-1">
-                      <span className="inline-block rounded-full bg-white border border-[#E5E7EB] px-2.5 py-0.5 text-[11px] font-semibold text-[#374151]">
-                        {room.roomTypeLabel} • {room.sizeLabel}
-                      </span>
-                      <p
-                        className={`text-xs font-bold ${
-                          isBlocked || availableUnits === 0
-                            ? 'text-[#DC2626]'
-                            : availableUnits === 1
-                              ? 'text-[#D97706]'
-                              : 'text-[#168A4A]'
-                        }`}
-                      >
-                        {isBlocked
-                          ? 'Unavailable (dates blocked)'
-                          : availableUnits === 0
-                            ? 'Sold out for selected dates'
-                            : availableUnits === 1
-                              ? 'Last room available for these dates'
-                              : `${availableUnits} rooms available`}
-                      </p>
-                    </div>
-                  </div>
+                const mergedPlans = room.ratePlans
+                  .map((rp) => {
+                    const liveRp = live?.ratePlans.find((lr) => lr.code === rp.code);
+                    return {
+                      ...rp,
+                      weekdayPrice: liveRp?.weekdayPriceInr ?? rp.weekdayPrice,
+                      weekendPrice: liveRp?.weekendPriceInr ?? rp.weekendPrice,
+                      originalPrice: liveRp?.originalPriceInr ?? rp.originalPrice,
+                      cancellationText: liveRp?.cancellationPolicy ?? rp.cancellationText,
+                    };
+                  })
+                  .filter((rp) => planFilter === 'all' || rp.code === planFilter);
 
-                  <div className="lg:col-span-8 p-4 sm:p-5 flex flex-col justify-between space-y-4">
-                    <div>
-                      <div className="flex flex-wrap items-start justify-between gap-2">
-                        <h3 className="text-xl font-bold text-[#1A1A1A]">{room.name}</h3>
-                        <span className="text-xs font-semibold text-[#6B7280]">{room.sizeLabel}</span>
+                return (
+                  <article
+                    key={room.id}
+                    id={`room-${room.id}`}
+                    className={`scroll-mt-36 rounded-[16px] bg-white overflow-hidden transition-all duration-200 hover:shadow-md grid grid-cols-1 lg:grid-cols-12 ${
+                      isSelectedRoom ? 'border-2 border-[#FFC83D] shadow-md' : 'border border-[#E6C79C]'
+                    }`}
+                  >
+                    <div className="lg:col-span-4 p-3 flex flex-col justify-between bg-[#FAFAFA]">
+                      <RoomPhotoSlider images={roomImages} roomName={roomName} />
+                      <div className="mt-2.5 px-1 space-y-1">
+                        <span className="inline-block rounded-full bg-white border border-[#E5E7EB] px-2.5 py-0.5 text-[11px] font-semibold text-[#374151]">
+                          {room.roomTypeLabel} • {roomSizeLabel}
+                        </span>
+                        <p
+                          className={`text-xs font-bold ${
+                            isBlocked || availableUnits === 0
+                              ? 'text-[#DC2626]'
+                              : availableUnits === 1
+                                ? 'text-[#D97706]'
+                                : 'text-[#168A4A]'
+                          }`}
+                        >
+                          {isBlocked
+                            ? 'Unavailable (dates blocked)'
+                            : availableUnits === 0
+                              ? 'Sold out for selected dates'
+                              : availableUnits === 1
+                                ? 'Last room available for these dates'
+                                : `${availableUnits} rooms available`}
+                        </p>
                       </div>
-
-                      <div className="mt-2.5 grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs text-[#374151]">
-                        <span className="inline-flex items-center gap-1.5">
-                          <Bed weight="regular" className="w-4 h-4 text-[#6B7280]" />
-                          1 bedroom/studio
-                        </span>
-                        <span className="inline-flex items-center gap-1.5">
-                          <Bathtub weight="regular" className="w-4 h-4 text-[#6B7280]" />
-                          1 bathroom with shower
-                        </span>
-                        <span className="inline-flex items-center gap-1.5">
-                          <Users weight="regular" className="w-4 h-4 text-[#6B7280]" />
-                          Max {room.sleeps} adults
-                        </span>
-                        <span className="inline-flex items-center gap-1.5">
-                          <WifiHigh weight="regular" className="w-4 h-4 text-[#168A4A]" />
-                          Wi-Fi (free)
-                        </span>
-                        <span className="inline-flex items-center gap-1.5">
-                          <Snowflake weight="regular" className="w-4 h-4 text-[#6B7280]" />
-                          Air conditioning
-                        </span>
-                        <span className="inline-flex items-center gap-1.5">
-                          <ForkKnifePlaceholder />
-                          Parking available
-                        </span>
-                      </div>
-
-                      <p className="mt-2.5 text-xs text-[#6B7280] leading-relaxed">{room.description}</p>
                     </div>
 
-                    {/* Rate Plans */}
-                    <div className="space-y-2.5 pt-2 border-t border-[#E5E7EB]">
-                      {mergedPlans.map((plan) => {
-                        const quote = calculateGstQuote({
-                          nightlyRateInr: plan.weekdayPrice,
-                          weekendRateInr: plan.weekendPrice,
-                          checkInIso: checkIn,
-                          checkOutIso: safeCheckOut,
-                          roomsCount: travelerRooms.length,
-                        });
+                    <div className="lg:col-span-8 p-4 sm:p-5 flex flex-col justify-between space-y-4">
+                      <div>
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <h3 className="text-xl font-bold text-[#1A1A1A]">{roomName}</h3>
+                            {isSelectedRoom && (
+                              <span className="rounded-full bg-[#FFC83D] text-[#1A1A1A] text-xs font-bold px-3 py-0.5">
+                                Selected
+                              </span>
+                            )}
+                          </div>
+                          <span className="text-xs font-semibold text-[#6B7280]">{roomSizeLabel}</span>
+                        </div>
 
-                        return (
-                          <div
-                            key={plan.id}
-                            className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
-                          >
-                            <div className="space-y-1">
-                              <p className="text-sm font-bold text-[#1A1A1A]">{plan.name}</p>
-                              <p className="text-xs text-[#6B7280] flex items-center gap-1.5">
-                                <Check weight="regular" className="w-3.5 h-3.5 text-[#168A4A]" />
-                                {plan.cancellationText}
-                              </p>
-                              <p className="text-[11px] text-[#6B7280]">
-                                Taxable {quote.formattedTaxable} + GST {quote.gstPercent}% ({quote.formattedGst})
-                              </p>
-                            </div>
+                        <div className="mt-2.5 grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs text-[#374151]">
+                          <span className="inline-flex items-center gap-1.5">
+                            <Bed weight="regular" className="w-4 h-4 text-[#6B7280]" />
+                            1 bedroom/studio
+                          </span>
+                          <span className="inline-flex items-center gap-1.5">
+                            <Bathtub weight="regular" className="w-4 h-4 text-[#6B7280]" />
+                            {roomBathrooms} bathroom{roomBathrooms > 1 ? 's' : ''} with shower
+                          </span>
+                          <span className="inline-flex items-center gap-1.5">
+                            <Users weight="regular" className="w-4 h-4 text-[#6B7280]" />
+                            Max {roomMaxSleeps} adults
+                          </span>
+                          {(!roomAmenities || roomAmenities.wifi) && (
+                            <span className="inline-flex items-center gap-1.5">
+                              <WifiHigh weight="regular" className="w-4 h-4 text-[#168A4A]" />
+                              Wi-Fi (free)
+                            </span>
+                          )}
+                          {(!roomAmenities || roomAmenities.ac) && (
+                            <span className="inline-flex items-center gap-1.5">
+                              <Snowflake weight="regular" className="w-4 h-4 text-[#6B7280]" />
+                              Air conditioning
+                            </span>
+                          )}
+                          {(!roomAmenities || roomAmenities.parking) && (
+                            <span className="inline-flex items-center gap-1.5">
+                              <ForkKnifePlaceholder />
+                              Parking available
+                            </span>
+                          )}
+                        </div>
 
-                            <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0">
-                              <div className="text-left sm:text-right">
-                                <p className="text-sm font-bold text-[#168A4A]">
-                                  {formatInrPerNight(quote.effectiveNightlyInr)}
+                        <p className="mt-2.5 text-xs text-[#6B7280] leading-relaxed">{roomDescription}</p>
+                      </div>
+
+                      {/* Rate Plans */}
+                      <div className="space-y-2.5 pt-2 border-t border-[#E5E7EB]">
+                        {mergedPlans.map((plan) => {
+                          const quote = calculateGstQuote({
+                            nightlyRateInr: plan.weekdayPrice,
+                            weekendRateInr: plan.weekendPrice,
+                            checkInIso: checkIn,
+                            checkOutIso: safeCheckOut,
+                            roomsCount: travelerRooms.length,
+                          });
+
+                          return (
+                            <div
+                              key={plan.id}
+                              className="rounded-xl border border-[#E5E7EB] bg-[#FAFAFA] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                            >
+                              <div className="space-y-1">
+                                <p className="text-sm font-bold text-[#1A1A1A]">{plan.name}</p>
+                                <p className="text-xs text-[#6B7280] flex items-center gap-1.5">
+                                  <Check weight="regular" className="w-3.5 h-3.5 text-[#168A4A]" />
+                                  {plan.cancellationText}
                                 </p>
-                                <div className="flex items-baseline sm:justify-end gap-1.5">
-                                  <span className="text-lg font-bold text-[#1A1A1A]">
-                                    {quote.formattedGrandTotal}
-                                  </span>
-                                  {showOriginalPrice && plan.originalPrice && (
-                                    <span className="text-xs text-[#6B7280] line-through">
-                                      {formatInr(plan.originalPrice * quote.nights)}
-                                    </span>
-                                  )}
-                                </div>
-                                <p className="text-[11px] text-[#6B7280]">Total with taxes &amp; round-off</p>
+                                <p className="text-[11px] text-[#6B7280]">
+                                  Taxable {quote.formattedTaxable} + GST {quote.gstPercent}% ({quote.formattedGst})
+                                </p>
                               </div>
 
-                              {!fitsGuests ? (
-                                <button
-                                  type="button"
-                                  disabled
-                                  className="min-h-[44px] px-4 rounded-full bg-[#E5E7EB] text-[#6B7280] text-xs font-semibold cursor-not-allowed"
-                                >
-                                  Max {room.sleeps} adults/room
-                                </button>
-                              ) : !hasUnits ? (
-                                <button
-                                  type="button"
-                                  disabled
-                                  className="min-h-[44px] px-5 rounded-full bg-[#E5E7EB] text-[#6B7280] text-xs font-semibold cursor-not-allowed"
-                                >
-                                  Sold out
-                                </button>
-                              ) : (
-                                <button
-                                  type="button"
-                                  onClick={() => handleReserve(room, plan)}
-                                  className="btn-primary-yellow px-6 py-2.5 text-sm cursor-pointer"
-                                >
-                                  Reserve
-                                </button>
-                              )}
+                              <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0">
+                                <div className="text-left sm:text-right">
+                                  <p className="text-sm font-bold text-[#168A4A]">
+                                    {formatInrPerNight(quote.effectiveNightlyInr)}
+                                  </p>
+                                  <div className="flex items-baseline sm:justify-end gap-1.5">
+                                    <span className="text-lg font-bold text-[#1A1A1A]">
+                                      {quote.formattedGrandTotal}
+                                    </span>
+                                    {showOriginalPrice && plan.originalPrice && (
+                                      <span className="text-xs text-[#6B7280] line-through">
+                                        {formatInr(plan.originalPrice * quote.nights)}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <p className="text-[11px] text-[#6B7280]">Total with taxes &amp; round-off</p>
+                                </div>
+
+                                {!fitsGuests ? (
+                                  <Button variant="secondary" disabled className="text-xs">
+                                    Max {roomMaxSleeps} adults/room
+                                  </Button>
+                                ) : !hasUnits ? (
+                                  <Button variant="secondary" disabled className="text-xs">
+                                    Sold out
+                                  </Button>
+                                ) : (
+                                  <Button variant="primary" onClick={() => handleReserve(room, plan)}>
+                                    Reserve
+                                  </Button>
+                                )}
+                              </div>
                             </div>
-                          </div>
-                        );
-                      })}
+                          );
+                        })}
+                      </div>
                     </div>
-                  </div>
-                </article>
-              );
-            })}
+                  </article>
+                );
+              })}
           </div>
         </section>
 
@@ -1184,6 +1221,28 @@ export function PropertyDetailsClient({
           </button>
         </div>
       </div>
+
+      {/* Share / Save Toast feedback */}
+      {(shareToast || saveToast) && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="fixed bottom-20 md:bottom-6 left-1/2 -translate-x-1/2 z-[80] rounded-full bg-[#1A1A1A] text-white px-5 py-2.5 text-xs sm:text-sm font-semibold shadow-xl flex items-center gap-3 whitespace-nowrap"
+        >
+          <span>
+            {shareToast
+              ? 'Link copied'
+              : saveToast === 'saved'
+              ? 'Saved to your list'
+              : 'Removed from saved list'}
+          </span>
+          {saveToast === 'saved' && (
+            <Link href="/saved" className="text-[#FFC83D] underline underline-offset-2 font-bold">
+              View saved
+            </Link>
+          )}
+        </div>
+      )}
 
       <BentoGalleryModal
         open={galleryOpen}

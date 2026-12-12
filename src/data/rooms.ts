@@ -52,7 +52,6 @@ export interface PropertyData {
   slug: string;
   title: string;
   propertyName: string;
-  propertyTypeLabel: string;
   roomCategoryLabel: string;
   location: string;
   address: string;
@@ -64,7 +63,6 @@ export interface PropertyData {
   bookingsPhone: string;
   otherPhone: string;
   whatsapp: string;
-  badge: string;
   starRating: number;
   rating: number;
   reviewCount: number;
@@ -104,7 +102,7 @@ export interface TopRoomCardItem {
   images: string[];
 }
 
-export const HIGH_GUESTHOUSE_ROOMS: RoomOption[] = [
+export const HIGHLAND_ROOMS: RoomOption[] = [
   {
     id: 'standard-garden-view',
     slug: 'standard-garden-view',
@@ -342,11 +340,10 @@ export const HIGH_GUESTHOUSE_ROOMS: RoomOption[] = [
   },
 ];
 
-export const HIGH_GUESTHOUSE_PROPERTY: PropertyData = {
+export const HIGHLAND_PROPERTY: PropertyData = {
   slug: SITE_CONFIG.propertySlug,
   title: `${SITE_CONFIG.propertyName}, Mankulam, Munnar`,
   propertyName: SITE_CONFIG.propertyName,
-  propertyTypeLabel: SITE_CONFIG.propertyTypeLabel,
   roomCategoryLabel: SITE_CONFIG.roomTypeCategoryLabel,
   location: SITE_CONFIG.locationLabel,
   address: SITE_CONFIG.address,
@@ -358,15 +355,14 @@ export const HIGH_GUESTHOUSE_PROPERTY: PropertyData = {
   bookingsPhone: SITE_CONFIG.bookingsPhone,
   otherPhone: SITE_CONFIG.otherContact,
   whatsapp: SITE_CONFIG.whatsapp,
-  badge: 'Guest house',
   starRating: 4,
   rating: 9.0,
   reviewCount: 66,
   tagline: 'Scenic farm stay rooms amidst waterfalls and hills in Mankulam, Munnar',
   shortDescription:
-    'Located in Virijapara, Mankulam (Bison Valley, Munnar), HIGH GUESTHOUSE offers 5 private air-conditioned farm stay room types with free Wi-Fi, 24-hour front desk, on-site dining, airport transfer support, and car parking.',
+    'Located in Virijapara, Mankulam (Bison Valley, Munnar), HIGHLAND offers 5 private air-conditioned farm stay room types with free Wi-Fi, 24-hour front desk, on-site dining, airport transfer support, and car parking.',
   longDescription:
-    'Set along the verdant hills of Virijapara, Mankulam in Munnar, Idukki District, HIGH GUESTHOUSE welcomes travelers to a calm, locally hosted Kerala retreat close to Viripara Waterfall (7.8 km), Valara Waterfalls (11.9 km), and Cheeyappara Waterfalls (12.1 km). Every stay includes air conditioning, free in-room Wi-Fi, 1 bedroom/studio with an attached shower bathroom, and on-site parking. Our 24-hour front desk is available to help coordinate Cochin (COK) or Coimbatore (CJB) transfers, dining requests, and accessible stay arrangements.',
+    'Set along the verdant hills of Virijapara, Mankulam in Munnar, Idukki District, HIGHLAND welcomes travelers to a calm, locally hosted Kerala retreat close to Viripara Waterfall (7.8 km), Valara Waterfalls (11.9 km), and Cheeyappara Waterfalls (12.1 km). Every stay includes air conditioning, free in-room Wi-Fi, 1 bedroom/studio with an attached shower bathroom, and on-site parking. Our 24-hour front desk is available to help coordinate Cochin (COK) or Coimbatore (CJB) transfers, dining requests, and accessible stay arrangements.',
   images: PROPERTY_GALLERY_IMAGES,
   photoCountLabel: `${PROPERTY_GALLERY_IMAGES.length} photos`,
   highlights: [
@@ -499,7 +495,7 @@ export const HIGH_GUESTHOUSE_PROPERTY: PropertyData = {
   publicTransport: [{ name: 'Town Bus Station', distance: '17.0 km' }],
   hospitals: [{ name: 'Meridian Hospital', distance: '13.2 km' }],
   distanceFootnote: 'Distances shown are straight-line distances on the map. Actual travel distances may vary.',
-  roomTypes: HIGH_GUESTHOUSE_ROOMS,
+  roomTypes: HIGHLAND_ROOMS,
   categoryScores: {
     cleanliness: 9.2,
     staff: 9.4,
@@ -508,12 +504,12 @@ export const HIGH_GUESTHOUSE_PROPERTY: PropertyData = {
   },
 };
 
-export const TOP_ROOM_CARDS: TopRoomCardItem[] = HIGH_GUESTHOUSE_ROOMS.map((room) => {
+export const TOP_ROOM_CARDS: TopRoomCardItem[] = HIGHLAND_ROOMS.map((room) => {
   const lowestNightly = Math.min(...room.ratePlans.map((p) => p.weekdayPrice));
   return {
     slug: room.slug,
     roomId: room.id,
-    detailHref: `/properties/${SITE_CONFIG.propertySlug}#room-${room.id}`,
+    detailHref: `/properties/${SITE_CONFIG.propertySlug}?room=${room.id}`,
     title: room.name,
     location: SITE_CONFIG.locationLabel,
     rooms: room.roomCount,
@@ -526,6 +522,6 @@ export const TOP_ROOM_CARDS: TopRoomCardItem[] = HIGH_GUESTHOUSE_ROOMS.map((room
 });
 
 export function findPropertyBySlug(slug: string): PropertyData | undefined {
-  if (slug === HIGH_GUESTHOUSE_PROPERTY.slug) return HIGH_GUESTHOUSE_PROPERTY;
+  if (slug === HIGHLAND_PROPERTY.slug) return HIGHLAND_PROPERTY;
   return undefined;
 }

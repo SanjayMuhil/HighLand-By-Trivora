@@ -85,8 +85,8 @@ const SAMPLE_REVIEW_PHOTOS = [
 ];
 
 const MANAGER_REPLIES = [
-  'Thank you for staying at HIGH GUESTHOUSE in Mankulam, Munnar! Warm regards from Trivora Bookings Desk.',
-  'We appreciate your feedback and look forward to hosting you again at HIGH GUESTHOUSE.',
+  'Thank you for staying at HIGHLAND in Mankulam, Munnar! Warm regards from Trivora Bookings Desk.',
+  'We appreciate your feedback and look forward to hosting you again at HIGHLAND.',
   'Delighted you enjoyed our Virijapara views and dining! Safe travels from all of us at HighLand By Trivora.',
 ];
 
@@ -104,7 +104,7 @@ export function getReviewsForProperty(
   propertySlug: string,
   targetCount: number,
   targetAverage: number,
-  managerName = 'HIGH GUESTHOUSE Desk',
+  managerName = 'HIGHLAND Desk',
   referenceDate?: Date
 ): SampleReview[] {
   const baseToday = today(referenceDate);
